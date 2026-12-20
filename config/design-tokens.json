@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "product": "Taper",
+    "version": "1.0.0",
+    "platform": "macOS 14.2+ (Liquid Glass native on macOS 26+)"
+  },
+  "surfaces": {
+    "liquidGlass": {
+      "light": {
+        "windowSurface": "rgba(248, 249, 252, 0.58)",
+        "backdropFilter": "blur(32px) saturate(190%)",
+        "rowFill": "rgba(0, 0, 0, 0.055)",
+        "rowHoverFill": "rgba(0, 0, 0, 0.085)",
+        "hairlineBorder": "rgba(0, 0, 0, 0.10)",
+        "specularHighlight": "rgba(255, 255, 255, 0.65)",
+        "textPrimary": "rgba(18, 18, 22, 0.94)",
+        "textSecondary": "rgba(18, 18, 22, 0.58)",
+        "macosApi": "NSGlassEffectView / NSVisualEffectView(.popover)"
+      },
+      "dark": {
+        "windowSurface": "rgba(28, 30, 36, 0.58)",
+        "backdropFilter": "blur(36px) saturate(190%)",
+        "rowFill": "rgba(255, 255, 255, 0.07)",
+        "rowHoverFill": "rgba(255, 255, 255, 0.11)",
+        "hairlineBorder": "rgba(255, 255, 255, 0.16)",
+        "specularHighlight": "rgba(255, 255, 255, 0.22)",
+        "textPrimary": "rgba(255, 255, 255, 0.94)",
+        "textSecondary": "rgba(255, 255, 255, 0.58)",
+        "macosApi": "NSGlassEffectView / NSVisualEffectView(.hudWindow)"
+      }
+    },
+    "studioMatte": {
+      "light": {
+        "windowSurface": "#F5F5F7",
+        "rowFill": "#EBEBED",
+        "rowHoverFill": "#E2E2E6",
+        "hairlineBorder": "#D8D8DC",
+        "textPrimary": "#1C1C1E",
+        "textSecondary": "#636366",
+        "macosApi": "NSColor.windowBackgroundColor (Reduce Transparency fallback)"
+      },
+      "dark": {
+        "windowSurface": "#1C1C1E",
+        "rowFill": "#262629",
+        "rowHoverFill": "#2F2F33",
+        "hairlineBorder": "#38383A",
+        "textPrimary": "#F5F5F7",
+        "textSecondary": "#98989D",
+        "macosApi": "NSColor.windowBackgroundColor (Reduce Transparency fallback)"
+      },
+      "oledTrueBlack": {
+        "windowSurface": "#000000",
+        "rowFill": "#121214",
+        "rowHoverFill": "#1C1C1F",
+        "hairlineBorder": "#262629",
+        "textPrimary": "#FFFFFF",
+        "textSecondary": "#8E8E93",
+        "notes": "Optional tandem OLED contrast preset for PROLED displays"
+      }
+    }
+  },
+  "accents": {
+    "blue": "#007AFF",
+    "purple": "#AF52DE",
+    "pink": "#FF2D55",
+    "orange": "#FF9500",
+    "green": "#34C759",
+    "graphite": "#8E8E93"
+  },
+  "semantic": {
+    "boostLight": "#D97706",
+    "boostDark": "#F59E0B",
+    "duckingPill": "#5E5CE6",
+    "soloBadge": "#FFCC00",
+    "muted": "#8E8E93",
+    "alertRed": "#FF3B30"
+  },
+  "geometry": {
+    "popoverWidthPx": 340,
+    "pinnedMiniWidthPx": 264,
+    "hudWidthPx": 236,
+    "glassRadii": {
+      "shell": 16,
+      "row": 10,
+      "pill": 6
+    },
+    "matteRadii": {
+      "shell": 14,
+      "row": 8,
+      "pill": 6
+    }
+  },
+  "typography": {
+    "family": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif",
+    "labelPt": 13,
+    "secondaryPt": 11,
+    "numericVariant": "tabular-nums (SwiftUI .monospacedDigit())"
+  }
+}

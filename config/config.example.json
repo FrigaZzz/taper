@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "ui": {
+    "surface": "auto",
+    "appearance": "auto",
+    "accent": "system",
+    "showMeters": true,
+    "compactMode": false,
+    "pinnablePanel": true,
+    "frontmostHudShortcut": "Option+Volume",
+    "panelOpacity": 1.0
+  },
+  "audio": {
+    "maxGain": 1.5,
+    "unitySnapTolerance": 0.03,
+    "curve": "logarithmic",
+    "softLimitAboveUnity": true,
+    "bypassAtUnity": true,
+    "bluetoothDebounceMs": 2500
+  },
+  "ducking": {
+    "enabled": true,
+    "targetLevel": 0.25,
+    "attackMs": 150,
+    "releaseMs": 600,
+    "detectActiveMicInput": true,
+    "triggerOn": "mic",
+    "triggers": [
+      "com.hnc.Discord",
+      "us.zoom.xos",
+      "com.microsoft.teams2",
+      "com.apple.FaceTime"
+    ],
+    "affected": [
+      "com.spotify.client",
+      "com.apple.Music",
+      "com.google.Chrome",
+      "company.thebrowser.Browser"
+    ]
+  },
+  "lab": {
+    "enabled": false,
+    "slapToShushEnabled": false,
+    "slapSensitivityG": 0.3,
+    "slapCooldownMs": 1200,
+    "holidayTheme": "snow-globe",
+    "hingeToWhisperEnabled": false,
+    "hingeStartAngleDeg": 85,
+    "hingeMinAngleDeg": 45,
+    "hingeTargetLevel": 0.15
+  },
+  "apps": {
+    "com.spotify.client": {
+      "volume": 0.72,
+      "muted": false,
+      "deviceUID": "default"
+    },
+    "com.hnc.Discord": {
+      "volume": 1.15,
+      "muted": false,
+      "deviceUID": "AirPods-Pro-UID"
+    },
+    "com.google.Chrome": {
+      "volume": 0.55,
+      "muted": false,
+      "deviceUID": "default"
+    }
+  }
+}

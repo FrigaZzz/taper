@@ -1,0 +1,20 @@
+.DS_Store
+app/.build/
+app/.swiftpm/
+app/dist/
+*.xcodeproj/
+*.xcworkspace/
+*.dmg
+/tmp/taper-snapshots/
+
+# Private / not for the public repo
+# promo posts and launch plan
+launch/
+# internal plan and evaluation
+docs/product/
+docs/OPEN_SOURCE_NOTES.md
+docs/LAUNCH_PLAYBOOK.md
+# local copy of Apple's HIG text (Apple's copyright; re-fetch, see AGENTS.md)
+docs/hig/
+.claude/
+*.local.*

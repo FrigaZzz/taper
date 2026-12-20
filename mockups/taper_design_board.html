@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Taper — UI Reference Screens & Design Board</title>
+<style>
+  :root {
+    --accent: #007AFF;
+    --boost: #F59E0B;
+    --duck: #5E5CE6;
+    --solo: #FFCC00;
+    --danger: #FF3B30;
+    --green: #34C759;
+
+    --shell-bg: rgba(28, 30, 36, 0.60);
+    --shell-blur: blur(32px) saturate(190%);
+    --shell-border: rgba(255, 255, 255, 0.16);
+    --shell-specular: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    --shell-shadow: 0 20px 50px rgba(0, 0, 0, 0.42), 0 4px 14px rgba(0, 0, 0, 0.24);
+    --row-bg: rgba(255, 255, 255, 0.075);
+    --row-hover: rgba(255, 255, 255, 0.12);
+    --track-bg: rgba(255, 255, 255, 0.14);
+    --text-primary: rgba(255, 255, 255, 0.94);
+    --text-secondary: rgba(255, 255, 255, 0.58);
+    --shell-radius: 16px;
+    --row-radius: 10px;
+    --pill-radius: 6px;
+  }
+
+  body.theme-light {
+    --boost: #D97706;
+    --shell-bg: rgba(248, 249, 252, 0.68);
+    --shell-border: rgba(0, 0, 0, 0.11);
+    --shell-specular: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    --shell-shadow: 0 20px 44px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+    --row-bg: rgba(0, 0, 0, 0.055);
+    --row-hover: rgba(0, 0, 0, 0.09);
+    --track-bg: rgba(0, 0, 0, 0.12);
+    --text-primary: rgba(18, 18, 22, 0.94);
+    --text-secondary: rgba(18, 18, 22, 0.58);
+  }
+
+  body.surface-matte {
+    --shell-blur: none;
+    --shell-specular: none;
+    --shell-radius: 14px;
+    --row-radius: 8px;
+  }
+  body.surface-matte.theme-dark {
+    --shell-bg: #1C1C1E;
+    --shell-border: #38383A;
+    --row-bg: #262629;
+    --row-hover: #303035;
+    --track-bg: #3A3A3F;
+  }
+  body.surface-matte.theme-light {
+    --shell-bg: #F5F5F7;
+    --shell-border: #D8D8DC;
+    --row-bg: #EBEBED;
+    --row-hover: #E1E1E6;
+    --track-bg: #D5D5DA;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    background: #101218;
+    color: #f5f5f7;
+    min-height: 100vh;
+  }
+
+  /* Global Toolbar */
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    background: rgba(18, 20, 26, 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
+  .tb-brand { font-size: 13px; font-weight: 700; margin-right: 6px; letter-spacing: -0.01em; }
+  .tb-brand span { color: var(--accent); }
+  .seg {
+    display: inline-flex;
+    background: rgba(255,255,255,0.08);
+    padding: 3px;
+    border-radius: 8px;
+    gap: 2px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.72);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .seg button.active { background: rgba(255,255,255,0.22); color: #fff; }
+  .swatches { display: inline-flex; gap: 6px; align-items: center; padding: 0 4px; }
+  .swatch {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+  }
+  .swatch.active { border-color: #fff; transform: scale(1.12); }
+  .tb-btn {
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .tb-btn.active { background: var(--accent); border-color: transparent; }
+
+  /* Board Layout */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+    gap: 20px;
+    padding: 20px;
+    max-width: 1520px;
+    margin: 0 auto;
+  }
+  .board.focus-mode {
+    grid-template-columns: minmax(340px, 760px);
+    justify-content: center;
+  }
+
+  .artboard {
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    flex-direction: column;
+    background: #171920;
+  }
+  .artboard-head {
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .artboard-head small { color: rgba(255,255,255,0.52); font-weight: 500; font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; }
+
+  .stage {
+    position: relative;
+    min-height: 410px;
+    padding: 28px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    overflow: hidden;
+  }
+
+  /* 4 Stage Backdrops */
+  body.bg-tahoe .stage {
+    background:
+      radial-gradient(circle at 20% 25%, rgba(56, 130, 246, 0.55), transparent 52%),
+      radial-gradient(circle at 82% 72%, rgba(168, 85, 247, 0.45), transparent 50%),
+      linear-gradient(145deg, #0b1020, #161d34);
+  }
+  body.bg-sequoia .stage {
+    background:
+      radial-gradient(circle at 25% 25%, rgba(255, 200, 140, 0.75), transparent 50%),
+      radial-gradient(circle at 80% 30%, rgba(110, 185, 255, 0.65), transparent 55%),
+      linear-gradient(145deg, #d7e6f5, #efe0cc 55%, #b8d4c6);
+  }
+  body.bg-studio .stage {
+    background: linear-gradient(180deg, #24262b, #16171b);
+  }
+  body.theme-light.bg-studio .stage {
+    background: linear-gradient(180deg, #e5e6ea, #d4d6dc);
+  }
+  body.bg-ide .stage {
+    background-color: #1e1e2e;
+    background-image:
+      repeating-linear-gradient(
+        180deg,
+        rgba(137, 180, 250, 0.14) 0px, rgba(137, 180, 250, 0.14) 2px,
+        transparent 2px, transparent 16px,
+        rgba(166, 227, 161, 0.13) 16px, rgba(166, 227, 161, 0.13) 18px,
+        transparent 18px, transparent 34px,
+        rgba(249, 226, 175, 0.14) 34px, rgba(249, 226, 175, 0.14) 36px,
+        transparent 36px, transparent 52px
+      ),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 44px);
+  }
+
+  /* Redline Spec Overlay */
+  .redline-tag {
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(255, 59, 48, 0.92);
+    color: #fff;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 5px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  body.show-redlines .redline-tag { display: inline-block; }
+  body.show-redlines .shell { outline: 1.5px dashed rgba(255, 59, 48, 0.85); outline-offset: 3px; }
+
+  /* Reusable Taper Shell */
+  .shell {
+    background: var(--shell-bg);
+    backdrop-filter: var(--shell-blur);
+    -webkit-backdrop-filter: var(--shell-blur);
+    border: 1px solid var(--shell-border);
+    box-shadow: var(--shell-shadow), var(--shell-specular);
+    border-radius: var(--shell-radius);
+    color: var(--text-primary);
+    padding: 12px;
+    position: relative;
+    transition: background 0.2s, border-color 0.2s, border-radius 0.2s, opacity 0.2s;
+  }
+  .w-340 { width: 340px; max-width: 100%; }
+  .w-264 { width: 264px; max-width: 100%; }
+  .w-236 { width: 236px; max-width: 100%; }
+
+  .row-card {
+    background: var(--row-bg);
+    border-radius: var(--row-radius);
+    padding: 8px 10px;
+    margin-bottom: 7px;
+    border: 1px solid transparent;
+  }
+  .row-card.ducked { border-color: rgba(94,92,230,0.6); }
+  .row-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+  .app-meta { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .icon {
+    width: 22px; height: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: #fff; flex-shrink: 0;
+  }
+  .label { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 10.5px; color: var(--text-secondary); }
+  .pct { font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+  .pct.boost { color: var(--boost); }
+  .pill {
+    font-size: 9.5px; font-weight: 700; padding: 1.5px 5.5px; border-radius: var(--pill-radius);
+    flex-shrink: 0;
+  }
+  .pill.duck { background: rgba(94,92,230,0.22); color: #9c9aff; }
+  body.theme-light .pill.duck { color: #4341c4; }
+  .pill.bypass { background: rgba(52,199,89,0.2); color: var(--green); }
+  .pill.boost { background: rgba(245,158,11,0.22); color: var(--boost); }
+  .pill.warn { background: rgba(255,59,48,0.2); color: var(--danger); }
+
+  .slider-wrap { position: relative; display: flex; align-items: center; height: 16px; }
+  .tick { position: absolute; left: 66.66%; top: 2px; bottom: 2px; width: 2px; background: var(--text-secondary); opacity: 0.45; pointer-events: none; }
+  input[type="range"].fader {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
+    border-radius: 99px; background: var(--track-bg); outline: none; cursor: pointer;
+  }
+  input[type="range"].fader::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.38);
+  }
+
+  .ctrl-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+  }
+  .chip-btn {
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(20, 22, 28, 0.72);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .chip-btn:hover { background: rgba(40,44,54,0.9); }
+  .chip-btn.active { background: var(--accent); border-color: transparent; }
+
+  .kbd {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    padding: 2px 5px;
+    border-radius: 5px;
+    background: var(--track-bg);
+    color: var(--text-primary);
+  }
+  .tab-row { display: flex; gap: 4px; background: var(--row-bg); padding: 3px; border-radius: 8px; margin-bottom: 10px; }
+  .tab-row button {
+    flex: 1; border: none; background: transparent; color: var(--text-secondary);
+    font-size: 11px; font-weight: 650; padding: 5px; border-radius: 6px; cursor: pointer;
+  }
+  .tab-row button.active { background: var(--accent); color: #fff; }
+
+  .token-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  .token-table td { padding: 5px 4px; border-bottom: 1px solid var(--shell-border); }
+  .tok-swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--shell-border); vertical-align: middle; margin-right: 5px; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 10px; color: var(--text-secondary); }
+
+  .mute-dot {
+    width: 10px; height: 10px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--green); flex-shrink: 0;
+  }
+  .mute-dot.off { background: var(--danger); }
+  .btn-primary {
+    width: 100%; padding: 7px 10px; border-radius: 8px; border: none;
+    background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 650; cursor: pointer; margin-top: 6px;
+  }
+</style>
+</head>
+<body class="bg-tahoe theme-dark surface-glass">
+
+  <!-- Global Live Toolbar -->
+  <div class="toolbar">
+    <div class="tb-brand">Taper <span>Design Board</span></div>
+
+    <div class="seg" id="tbSurface">
+      <button data-v="glass" class="active">Liquid Glass</button>
+      <button data-v="matte">Studio Matte</button>
+    </div>
+
+    <div class="seg" id="tbTheme">
+      <button data-v="auto" class="active">Auto</button>
+      <button data-v="light">Light</button>
+      <button data-v="dark">Dark</button>
+    </div>
+
+    <div class="seg" id="tbBg">
+      <button data-v="tahoe" class="active">Tahoe Dark</button>
+      <button data-v="sequoia">Sequoia Light</button>
+      <button data-v="studio">Studio</button>
+      <button data-v="ide">Busy IDE</button>
+    </div>
+
+    <div class="swatches" id="tbAccent">
+      <div class="swatch active" data-c="#007AFF" style="background:#007AFF"></div>
+      <div class="swatch" data-c="#AF52DE" style="background:#AF52DE"></div>
+      <div class="swatch" data-c="#FF2D55" style="background:#FF2D55"></div>
+      <div class="swatch" data-c="#FF9500" style="background:#FF9500"></div>
+      <div class="swatch" data-c="#34C759" style="background:#34C759"></div>
+      <div class="swatch" data-c="#8E8E93" style="background:#8E8E93"></div>
+    </div>
+
+    <div class="seg" id="tbLayout">
+      <button data-v="grid" class="active">Board Grid</button>
+      <button data-v="focus">Focus 1-Up</button>
+    </div>
+
+    <button class="tb-btn" id="tbRedlines">Spec Redlines</button>
+  </div>
+
+  <!-- 6 Reference Artboards -->
+  <div class="board" id="board">
+
+    <!-- Screen 1: Primary Menu Bar Popover -->
+    <div class="artboard">
+      <div class="artboard-head">
+        <span>01 · Primary Menu Bar Popover</span>
+        <small>340px · NSPopover · NSGlassEffectView</small>
+      </div>
+      <div class="stage">
+        <div class="redline-tag">340px · R16/R10/R6 · 100% Unity Detent</div>
+        <div class="shell w-340">
+          <div class="row-top" style="margin-bottom:10px;">
+            <span style="font-size:13px;font-weight:700;">Taper</span>
+            <span class="sub" id="s1Status">Auto-Ducking · Standby</span>
+          </div>
+
+          <div class="row-card" id="s1SpotRow">
+            <div class="row-top">
+              <div class="app-meta">
+                <div class="icon" style="background:#1DB954;">♫</div>
+                <span class="label">Spotify</span>
+                <span class="pill duck" id="s1DuckPill" style="display:none;">Ducked 25%</span>
+              </div>
+              <span class="pct" id="s1SpotPct">78%</span>
+            </div>
+            <div class="slider-wrap">
+              <div class="tick"></div>
+              <input type="range" class="fader" id="s1SpotSlider" min="0" max="150" value="78" />
+            </div>
+          </div>
+
+          <div class="row-card">
+            <div class="row-top">
+              <div class="app-meta">
+                <div class="icon" style="background:#5865F2;">🎧</div>
+                <span class="label">Discord</span>
+                <span class="pill boost">Boost</span>
+              </div>
+              <span class="pct boost" id="s1DiscPct">120%</span>
+            </div>
+            <div class="slider-wrap">
+              <div class="tick"></div>
+              <input type="range" class="fader" id="s1DiscSlider" min="0" max="150" value="120" />
+            </div>
+          </div>
+
+          <div class="row-card" style="margin-bottom:0;">
+            <div class="row-top">
+              <div class="app-meta">
+                <div class="icon" style="background:#EA4335;">▶</div>
+                <span class="label">Chrome</span>
+                <span class="pill bypass" id="s1BypassPill">Bypass 0% CPU</span>
+              </div>
+              <span class="pct" id="s1ChrPct">100%</span>
+            </div>
+            <div class="slider-wrap">
+              <div class="tick"></div>
+              <input type="range" class="fader" id="s1ChrSlider" min="0" max="150" value="100" />
+            </div>
+          </div>
+        </div>
+
+        <div class="ctrl-bar">
+          <button class="chip-btn" id="s1CallBtn">Simulate Voice Call</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 2: Pinned Floating Mini-Window -->
+    <div class="artboard">
+      <div class="artboard-head">
+        <span>02 · Pinned Floating Mini-Window</span>
+        <small>264px · NSPanel (.floating)</small>
+      </div>
+      <div class="stage">
+        <div class="redline-tag">264px · Floating NSPanel · Quick-Mute Dots</div>
+        <div class="shell w-264" id="s2Panel">
+          <div class="row-top" style="margin-bottom:8px;">
+            <span style="font-size:11.5px;font-weight:700;">📌 Taper Mini</span>
+            <span class="sub" id="s2OpLabel">100%</span>
+          </div>
+          <div class="row-card" style="padding:7px 9px;">
+            <div class="row-top" style="margin-bottom:0;">
+              <div class="app-meta">
+                <button class="mute-dot" onclick="this.classList.toggle('off')"></button>
+                <span class="label">Spotify</span>
+              </div>
+              <span class="pct">78%</span>
+            </div>
+          </div>
+          <div class="row-card" style="padding:7px 9px;">
+            <div class="row-top" style="margin-bottom:0;">
+              <div class="app-meta">
+                <button class="mute-dot" onclick="this.classList.toggle('off')"></button>
+                <span class="label">Discord</span>
+              </div>
+              <span class="pct boost">120%</span>
+            </div>
+          </div>
+          <div class="row-card" style="padding:7px 9px;margin-bottom:0;">
+            <div class="row-top" style="margin-bottom:0;">
+              <div class="app-meta">
+                <button class="mute-dot off" onclick="this.classList.toggle('off')"></button>
+                <span class="label">Chrome</span>
+              </div>
+              <span class="pct">Mute</span>
+            </div>
+          </div>
+        </div>
+        <div class="ctrl-bar" style="align-items:center;">
+          <span style="font-size:11px;color:#fff;background:rgba(0,0,0,0.5);padding:3px 7px;border-radius:6px;">Opacity</span>
+          <input type="range" min="45" max="100" value="100" id="s2Opacity" style="width:130px;accent-color:var(--accent);" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 3: Frontmost-App Volume HUD -->
+    <div class="artboard">
+      <div class="artboard-head">
+        <span>03 · Frontmost-App Volume HUD</span>
+        <small>236px · ⌥ + Volume Keys</small>
+      </div>
+      <div class="stage">
+        <div class="redline-tag">236px · Ephemeral HUD · 1.4s Auto-Dismiss</div>
+        <div class="shell w-236" style="text-align:center;padding:16px;">
+          <div id="hudIcon" style="width:42px;height:42px;border-radius:11px;background:#1DB954;color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px;">♫</div>
+          <div style="font-size:13px;font-weight:700;" id="hudAppName">Spotify</div>
+          <div class="sub" style="margin-bottom:10px;">Frontmost App · <span class="kbd">⌥ Vol</span></div>
+          <div style="height:7px;background:var(--track-bg);border-radius:99px;overflow:hidden;margin-bottom:7px;">
+            <div id="hudBar" style="height:100%;width:52%;background:var(--accent);border-radius:99px;transition:width 0.12s;"></div>
+          </div>
+          <div class="pct" id="hudPct" style="width:auto;text-align:center;font-size:13px;">78%</div>
+        </div>
+        <div class="ctrl-bar">
+          <button class="chip-btn" id="hudDown">-5%</button>
+          <button class="chip-btn" id="hudUp">+5%</button>
+          <button class="chip-btn" id="hudMute">Mute</button>
+          <button class="chip-btn" id="hudCycle">Cycle App</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 4: Settings, Open Control & Support -->
+    <div class="artboard">
+      <div class="artboard-head">
+        <span>04 · Settings, Open Control &amp; Support</span>
+        <small>340px · ~/.config/taper/config.json · MIT</small>
+      </div>
+      <div class="stage">
+        <div class="redline-tag">Zero Telemetry · Plain-Text Config · Zero-Nag Coffee</div>
+        <div class="shell w-340">
+          <div class="row-top" style="margin-bottom:8px;">
+            <span style="font-size:13px;font-weight:700;">Settings &amp; About</span>
+            <span class="kbd">⌥⌘V</span>
+          </div>
+          <div class="row-card" style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div class="label">Dotfiles Live Sync</div>
+              <div class="sub">~/.config/taper/config.json</div>
+            </div>
+            <button class="chip-btn" id="s4ToggleJson" style="padding:3px 8px;">View JSON</button>
+          </div>
+          <pre id="s4Json" style="display:none;font-family:ui-monospace,Menlo,monospace;font-size:9.5px;background:rgba(0,0,0,0.25);padding:7px;border-radius:7px;margin-bottom:7px;overflow:auto;">{
+  "surface": "auto",
+  "audio": { "maxGain": 1.5, "bypassAtUnity": true },
+  "lab": { "slapToShush": false }
+}</pre>
+          <div class="row-card" style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div class="label">Lab: Slap-to-Shush ❄️</div>
+              <div class="sub">Off by default · Apple Silicon IMU</div>
+            </div>
+            <span class="pill" style="background:var(--track-bg);color:var(--text-secondary);">Opt-In</span>
+          </div>
+          <div class="row-card" style="margin-bottom:0;border-color:var(--shell-border);">
+            <div style="font-size:12px;font-weight:700;margin-bottom:2px;">☕ Saved your eardrums?</div>
+            <div class="sub" style="margin-bottom:7px;">Free &amp; MIT forever. Zero popups — just espresso.</div>
+            <div style="display:flex;gap:6px;">
+              <button class="chip-btn" style="flex:1;background:var(--row-hover);color:var(--text-primary);border-color:var(--shell-border);">PayPal Coffee</button>
+              <button class="chip-btn" style="flex:1;background:var(--row-hover);color:var(--text-primary);border-color:var(--shell-border);">GitHub Sponsors</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 5: Onboarding & Silent-Tap Guard -->
+    <div class="artboard">
+      <div class="artboard-head">
+        <span>05 · Onboarding &amp; Silent-Tap Guard</span>
+        <small>NSAudioCaptureUsageDescription · Core Audio</small>
+      </div>
+      <div class="stage">
+        <div class="redline-tag">Detects Exact-Zero Silent Tap · Deep-Links Privacy Pane</div>
+        <div class="shell w-340">
+          <div class="tab-row">
+            <button class="active" id="s5Tab1">First-Run Setup</button>
+            <button id="s5Tab2">Silent-Tap Alert</button>
+          </div>
+
+          <div id="s5Pane1">
+            <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Allow System Audio Recording</div>
+            <div class="sub" style="line-height:1.45;margin-bottom:10px;">
+              Taper uses Apple's native Core Audio Process Taps — no virtual drivers and <strong>no microphone access</strong>. Grant access under <em>Privacy &amp; Security → System Audio Recording Only</em>.
+            </div>
+            <div class="row-card" style="margin-bottom:8px;">
+              <div class="sub">✓ Zero network entitlements · 100% local DSP</div>
+            </div>
+            <button class="btn-primary">Open System Settings →</button>
+          </div>
+
+          <div id="s5Pane2" style="display:none;">
+            <div class="row-top">
+              <span style="font-size:13px;font-weight:700;">Silent Tap Detected</span>
+              <span class="pill warn">Permission Denied</span>
+            </div>
+            <div class="sub" style="line-height:1.45;margin-bottom:10px;">
+              macOS returned silent buffers for <strong>Spotify</strong> even though audio is playing. Re-enable Taper in <em>Screen &amp; System Audio Recording</em>, then relaunch.
+            </div>
+            <button class="btn-primary" style="background:var(--danger);">Fix in Privacy &amp; Security →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 6: Idle State & Live Token Inspector -->
+    <div class="artboard">
+      <div class="artboard-head">
+        <span>06 · Idle State &amp; Live Token Inspector</span>
+        <small>0.0% CPU · Live CSS/SwiftUI Token Table</small>
+      </div>
+      <div class="stage">
+        <div class="redline-tag">Zero Active Taps = 0.0% CPU Overhead</div>
+        <div class="shell w-340">
+          <div class="tab-row">
+            <button class="active" id="s6Tab1">Idle Mixer (0% CPU)</button>
+            <button id="s6Tab2">Live Token Table</button>
+          </div>
+
+          <div id="s6Pane1" style="text-align:center;padding:18px 8px;">
+            <div style="font-size:24px;margin-bottom:6px;">🔇</div>
+            <div style="font-size:13px;font-weight:700;margin-bottom:3px;">All Quiet</div>
+            <div class="sub" style="margin-bottom:10px;">No apps are currently producing audio.<br/>Core Audio taps torn down · <strong>0.0% CPU</strong>.</div>
+            <span class="pill bypass">Unity Bypass Ready</span>
+          </div>
+
+          <div id="s6Pane2" style="display:none;">
+            <table class="token-table" id="tokenTable"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  const ui = { surface: 'glass', theme: 'auto', bg: 'tahoe', accent: '#007AFF', callActive: false, spotVol: 78, discVol: 120, chrVol: 100 };
+
+  function resolvedTheme() {
+    if (ui.theme !== 'auto') return ui.theme;
+    return ui.bg === 'sequoia' ? 'light' : 'dark';
+  }
+
+  function paintSlider(el, val) {
+    const pct = (val / 150) * 100;
+    if (val <= 100) {
+      el.style.background = `linear-gradient(90deg, ${ui.accent} 0%, ${ui.accent} ${pct}%, var(--track-bg) ${pct}%)`;
+    } else {
+      el.style.background = `linear-gradient(90deg, ${ui.accent} 0%, ${ui.accent} 66.66%, var(--boost) 66.66%, var(--boost) ${pct}%, var(--track-bg) ${pct}%)`;
+    }
+  }
+
+  function syncTheme() {
+    const t = resolvedTheme();
+    document.body.classList.remove('bg-tahoe','bg-sequoia','bg-studio','bg-ide','theme-dark','theme-light','surface-glass','surface-matte');
+    document.body.classList.add(`bg-${ui.bg}`, `theme-${t}`, `surface-${ui.surface}`);
+    document.documentElement.style.setProperty('--accent', ui.accent);
+    syncScreen1();
+    syncTokens();
+  }
+
+  function syncScreen1() {
+    const sSlider = document.getElementById('s1SpotSlider');
+    const dSlider = document.getElementById('s1DiscSlider');
+    const cSlider = document.getElementById('s1ChrSlider');
+    const sVal = ui.callActive ? 25 : ui.spotVol;
+    sSlider.value = sVal;
+    paintSlider(sSlider, sVal);
+    paintSlider(dSlider, ui.discVol);
+    paintSlider(cSlider, ui.chrVol);
+    document.getElementById('s1SpotPct').textContent = sVal + '%';
+    document.getElementById('s1SpotPct').className = 'pct' + (sVal > 100 ? ' boost' : '');
+    document.getElementById('s1DiscPct').textContent = ui.discVol + '%';
+    document.getElementById('s1DiscPct').className = 'pct' + (ui.discVol > 100 ? ' boost' : '');
+    document.getElementById('s1ChrPct').textContent = ui.chrVol + '%';
+    document.getElementById('s1ChrPct').className = 'pct' + (ui.chrVol > 100 ? ' boost' : '');
+    document.getElementById('s1BypassPill').style.display = ui.chrVol === 100 ? 'inline-block' : 'none';
+    document.getElementById('s1DuckPill').style.display = ui.callActive ? 'inline-block' : 'none';
+    document.getElementById('s1SpotRow').classList.toggle('ducked', ui.callActive);
+    document.getElementById('s1Status').textContent = ui.callActive ? 'Discord Active · Ducking 25%' : 'Auto-Ducking · Standby';
+  }
+
+  function syncTokens() {
+    const cs = getComputedStyle(document.body);
+    const rows = [
+      ['Window Surface', cs.getPropertyValue('--shell-bg').trim()],
+      ['Row Fill', cs.getPropertyValue('--row-bg').trim()],
+      ['Hairline Border', cs.getPropertyValue('--shell-border').trim()],
+      ['System Accent', ui.accent],
+      ['Boost (>100%)', cs.getPropertyValue('--boost').trim()],
+      ['Concentric Radii', ui.surface === 'glass' ? '16 / 10 / 6 pt' : '14 / 8 / 6 pt']
+    ];
+    document.getElementById('tokenTable').innerHTML = rows.map(([k,v]) => `
+      <tr>
+        <td><strong>${k}</strong></td>
+        <td class="mono">${v.includes('pt') ? '' : `<span class="tok-swatch" style="background:${v}"></span>`}${v}</td>
+      </tr>
+    `).join('');
+  }
+
+  // Toolbar bindings
+  function bindSeg(id, key) {
+    document.querySelectorAll(`#${id} button`).forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll(`#${id} button`).forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      ui[key] = b.dataset.v;
+      syncTheme();
+    }));
+  }
+  bindSeg('tbSurface', 'surface');
+  bindSeg('tbTheme', 'theme');
+  bindSeg('tbBg', 'bg');
+
+  document.querySelectorAll('#tbAccent .swatch').forEach(s => s.addEventListener('click', () => {
+    document.querySelectorAll('#tbAccent .swatch').forEach(x => x.classList.remove('active'));
+    s.classList.add('active');
+    ui.accent = s.dataset.c;
+    syncTheme();
+  }));
+  document.querySelectorAll('#tbLayout button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#tbLayout button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('board').classList.toggle('focus-mode', b.dataset.v === 'focus');
+  }));
+  document.getElementById('tbRedlines').addEventListener('click', function() {
+    this.classList.toggle('active');
+    document.body.classList.toggle('show-redlines');
+  });
+
+  // Screen 1 controls
+  function snap(v) { return Math.abs(v - 100) <= 3 ? 100 : v; }
+  document.getElementById('s1SpotSlider').addEventListener('input', e => { ui.spotVol = snap(+e.target.value); ui.callActive = false; document.getElementById('s1CallBtn').textContent = 'Simulate Voice Call'; syncScreen1(); });
+  document.getElementById('s1DiscSlider').addEventListener('input', e => { ui.discVol = snap(+e.target.value); syncScreen1(); });
+  document.getElementById('s1ChrSlider').addEventListener('input', e => { ui.chrVol = snap(+e.target.value); syncScreen1(); });
+  document.getElementById('s1CallBtn').addEventListener('click', function() {
+    ui.callActive = !ui.callActive;
+    this.classList.toggle('active', ui.callActive);
+    this.textContent = ui.callActive ? 'End Call' : 'Simulate Voice Call';
+    syncScreen1();
+  });
+
+  // Screen 2 opacity
+  document.getElementById('s2Opacity').addEventListener('input', e => {
+    document.getElementById('s2Panel').style.opacity = e.target.value / 100;
+    document.getElementById('s2OpLabel').textContent = e.target.value + '%';
+  });
+
+  // Screen 3 HUD
+  const hudApps = [
+    { name: 'Spotify', icon: '♫', color: '#1DB954', vol: 78, muted: false },
+    { name: 'Discord', icon: '🎧', color: '#5865F2', vol: 115, muted: false },
+    { name: 'Chrome', icon: '▶', color: '#EA4335', vol: 50, muted: false }
+  ];
+  let hudIdx = 0;
+  function renderHud() {
+    const a = hudApps[hudIdx];
+    document.getElementById('hudIcon').textContent = a.icon;
+    document.getElementById('hudIcon').style.background = a.color;
+    document.getElementById('hudAppName').textContent = a.name;
+    const bar = document.getElementById('hudBar');
+    bar.style.width = a.muted ? '0%' : `${(a.vol / 150) * 100}%`;
+    bar.style.background = a.vol > 100 ? 'var(--boost)' : 'var(--accent)';
+    document.getElementById('hudPct').textContent = a.muted ? 'Muted' : `${a.vol}%`;
+  }
+  document.getElementById('hudDown').onclick = () => { const a = hudApps[hudIdx]; a.muted = false; a.vol = Math.max(0, a.vol - 5); renderHud(); };
+  document.getElementById('hudUp').onclick = () => { const a = hudApps[hudIdx]; a.muted = false; a.vol = Math.min(150, a.vol + 5); renderHud(); };
+  document.getElementById('hudMute').onclick = () => { hudApps[hudIdx].muted = !hudApps[hudIdx].muted; renderHud(); };
+  document.getElementById('hudCycle').onclick = () => { hudIdx = (hudIdx + 1) % hudApps.length; renderHud(); };
+
+  // Screen 4 JSON toggle
+  document.getElementById('s4ToggleJson').onclick = function() {
+    const pre = document.getElementById('s4Json');
+    const show = pre.style.display === 'none';
+    pre.style.display = show ? 'block' : 'none';
+    this.textContent = show ? 'Hide JSON' : 'View JSON';
+  };
+
+  // Screen 5 & 6 tabs
+  document.getElementById('s5Tab1').onclick = function() {
+    this.classList.add('active'); document.getElementById('s5Tab2').classList.remove('active');
+    document.getElementById('s5Pane1').style.display = 'block'; document.getElementById('s5Pane2').style.display = 'none';
+  };
+  document.getElementById('s5Tab2').onclick = function() {
+    this.classList.add('active'); document.getElementById('s5Tab1').classList.remove('active');
+    document.getElementById('s5Pane1').style.display = 'none'; document.getElementById('s5Pane2').style.display = 'block';
+  };
+  document.getElementById('s6Tab1').onclick = function() {
+    this.classList.add('active'); document.getElementById('s6Tab2').classList.remove('active');
+    document.getElementById('s6Pane1').style.display = 'block'; document.getElementById('s6Pane2').style.display = 'none';
+  };
+  document.getElementById('s6Tab2').onclick = function() {
+    this.classList.add('active'); document.getElementById('s6Tab1').classList.remove('active');
+    document.getElementById('s6Pane1').style.display = 'none'; document.getElementById('s6Pane2').style.display = 'block';
+    syncTokens();
+  };
+
+  syncTheme();
+  renderHud();
+</script>
+</body>
+</html>

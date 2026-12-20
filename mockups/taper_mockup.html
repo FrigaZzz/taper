@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Taper — Interactive macOS Audio Mixer Mockup</title>
+<style>
+  :root {
+    --accent: #007AFF;
+    --boost: #F59E0B;
+    --duck: #5E5CE6;
+    --solo: #FFCC00;
+    --danger: #FF3B30;
+    --shell-bg: rgba(28, 30, 36, 0.58);
+    --shell-blur: blur(34px) saturate(190%);
+    --shell-border: rgba(255, 255, 255, 0.16);
+    --shell-specular: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    --shell-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 4px 16px rgba(0, 0, 0, 0.25);
+    --row-bg: rgba(255, 255, 255, 0.075);
+    --row-hover: rgba(255, 255, 255, 0.115);
+    --track-bg: rgba(255, 255, 255, 0.14);
+    --text-primary: rgba(255, 255, 255, 0.94);
+    --text-secondary: rgba(255, 255, 255, 0.56);
+    --shell-radius: 16px;
+    --row-radius: 10px;
+    --pill-radius: 6px;
+    --menubar-bg: rgba(20, 22, 28, 0.42);
+    --menubar-text: rgba(255, 255, 255, 0.94);
+  }
+
+  body.theme-light {
+    --boost: #D97706;
+    --shell-bg: rgba(248, 249, 252, 0.64);
+    --shell-border: rgba(0, 0, 0, 0.10);
+    --shell-specular: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    --shell-shadow: 0 24px 55px rgba(0, 0, 0, 0.18), 0 2px 10px rgba(0, 0, 0, 0.08);
+    --row-bg: rgba(0, 0, 0, 0.055);
+    --row-hover: rgba(0, 0, 0, 0.09);
+    --track-bg: rgba(0, 0, 0, 0.11);
+    --text-primary: rgba(18, 18, 22, 0.94);
+    --text-secondary: rgba(18, 18, 22, 0.56);
+    --menubar-bg: rgba(255, 255, 255, 0.48);
+    --menubar-text: rgba(18, 18, 22, 0.92);
+  }
+
+  body.surface-matte {
+    --shell-blur: none;
+    --shell-specular: none;
+    --shell-radius: 14px;
+    --row-radius: 8px;
+  }
+  body.surface-matte.theme-dark {
+    --shell-bg: #1C1C1E;
+    --shell-border: #38383A;
+    --row-bg: #262629;
+    --row-hover: #2F2F33;
+    --track-bg: #3A3A3F;
+  }
+  body.surface-matte.theme-light {
+    --shell-bg: #F5F5F7;
+    --shell-border: #D8D8DC;
+    --row-bg: #EBEBED;
+    --row-hover: #E1E1E5;
+    --track-bg: #D5D5DA;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    overflow: hidden;
+    color: var(--text-primary);
+    transition: background 0.35s ease;
+    user-select: none;
+  }
+
+  /* Wallpapers */
+  .desktop {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    transition: transform 0.08s ease;
+  }
+  .desktop.shake {
+    animation: slapShake 0.32s cubic-bezier(.36,.07,.19,.97);
+  }
+  @keyframes slapShake {
+    0%, 100% { transform: translate3d(0,0,0); }
+    20% { transform: translate3d(-10px, 2px, 0) rotate(-0.3deg); }
+    45% { transform: translate3d(8px, -2px, 0) rotate(0.25deg); }
+    70% { transform: translate3d(-4px, 1px, 0); }
+  }
+
+  body.wp-tahoe .desktop {
+    background:
+      radial-gradient(circle at 22% 28%, rgba(56, 130, 246, 0.55), transparent 48%),
+      radial-gradient(circle at 78% 24%, rgba(168, 85, 247, 0.45), transparent 45%),
+      radial-gradient(circle at 65% 82%, rgba(14, 165, 233, 0.42), transparent 50%),
+      linear-gradient(145deg, #0b1020 0%, #161b33 48%, #0d1b2a 100%);
+  }
+  body.wp-sequoia .desktop {
+    background:
+      radial-gradient(circle at 20% 25%, rgba(255, 200, 140, 0.72), transparent 48%),
+      radial-gradient(circle at 80% 20%, rgba(120, 190, 255, 0.65), transparent 52%),
+      radial-gradient(circle at 55% 80%, rgba(74, 165, 130, 0.55), transparent 50%),
+      linear-gradient(155deg, #d8e7f5 0%, #f1dec9 52%, #b7d3c6 100%);
+  }
+  body.wp-studio .desktop {
+    background:
+      radial-gradient(circle at 50% 35%, rgba(130, 134, 145, 0.22), transparent 60%),
+      linear-gradient(180deg, #25262b 0%, #17181c 100%);
+  }
+  body.theme-light.wp-studio .desktop {
+    background:
+      radial-gradient(circle at 50% 35%, rgba(255,255,255,0.6), transparent 60%),
+      linear-gradient(180deg, #e5e6ea 0%, #d2d4da 100%);
+  }
+
+  /* macOS Menu Bar */
+  .menubar {
+    height: 28px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--menubar-bg);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    color: var(--menubar-text);
+    font-size: 13px;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    position: relative;
+    z-index: 20;
+  }
+  .menubar-left, .menubar-right { display: flex; align-items: center; gap: 16px; }
+  .menubar-item { opacity: 0.9; cursor: default; }
+  .menubar-item.bold { font-weight: 700; }
+  .taper-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.18);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  body.theme-light .taper-menu-btn { background: rgba(0,0,0,0.1); }
+
+  /* Popover */
+  .popover-wrap {
+    position: absolute;
+    top: 38px;
+    right: 64px;
+    width: 344px;
+    z-index: 15;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .popover-wrap.hidden { opacity: 0; pointer-events: none; transform: translateY(-8px) scale(0.98); }
+
+  .popover {
+    background: var(--shell-bg);
+    backdrop-filter: var(--shell-blur);
+    -webkit-backdrop-filter: var(--shell-blur);
+    border: 1px solid var(--shell-border);
+    box-shadow: var(--shell-shadow), var(--shell-specular);
+    border-radius: var(--shell-radius);
+    padding: 12px;
+    color: var(--text-primary);
+    transition: background 0.2s, border-color 0.2s, border-radius 0.2s;
+  }
+
+  .pop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .brand-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: var(--row-bg);
+    color: var(--text-secondary);
+  }
+  .header-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: var(--row-bg);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .icon-btn:hover { background: var(--row-hover); }
+  .icon-btn.active { background: var(--accent); color: #fff; }
+
+  .section-label {
+    font-size: 10.5px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary);
+    padding: 6px 4px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .card-row {
+    background: var(--row-bg);
+    border-radius: var(--row-radius);
+    padding: 9px 10px;
+    margin-bottom: 7px;
+    border: 1px solid transparent;
+    transition: background 0.15s, border-color 0.2s;
+  }
+  .card-row:hover { background: var(--row-hover); }
+  .card-row.ducked { border-color: rgba(94, 92, 230, 0.55); }
+  .card-row.muted { opacity: 0.62; }
+
+  .row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .app-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .app-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .app-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pill {
+    font-size: 10px;
+    font-weight: 650;
+    padding: 1.5px 6px;
+    border-radius: var(--pill-radius);
+    letter-spacing: 0.01em;
+    flex-shrink: 0;
+  }
+  .pill.duck { background: rgba(94, 92, 230, 0.22); color: #9c9aff; }
+  body.theme-light .pill.duck { color: #4341c4; }
+  .pill.bypass { background: rgba(52, 199, 89, 0.18); color: #34C759; }
+  .pill.boost { background: rgba(245, 158, 11, 0.22); color: var(--boost); }
+  .pill.call { background: rgba(52, 199, 89, 0.22); color: #34C759; }
+
+  .row-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .mini-btn {
+    height: 21px;
+    padding: 0 6px;
+    border-radius: 5px;
+    border: none;
+    background: var(--track-bg);
+    color: var(--text-secondary);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .mini-btn:hover { color: var(--text-primary); }
+  .mini-btn.solo-on { background: var(--solo); color: #1a1a1c; }
+  .mini-btn.mute-on { background: var(--danger); color: #fff; }
+
+  .pct {
+    font-size: 11.5px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    width: 38px;
+    text-align: right;
+    color: var(--text-primary);
+  }
+  .pct.is-boost { color: var(--boost); }
+
+  /* Slider + Unity Detent */
+  .slider-wrap { position: relative; display: flex; align-items: center; height: 18px; }
+  .unity-tick {
+    position: absolute;
+    left: 66.66%;
+    top: 3px;
+    bottom: 3px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--text-secondary);
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  input[type="range"].fader {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--track-bg);
+    outline: none;
+    cursor: pointer;
+    position: relative;
+    z-index: 2;
+  }
+  input[type="range"].fader::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.38);
+    border: 0.5px solid rgba(0,0,0,0.15);
+    transition: transform 0.12s;
+  }
+  input[type="range"].fader::-webkit-slider-thumb:hover { transform: scale(1.12); }
+
+  .vu-track {
+    height: 3px;
+    border-radius: 99px;
+    background: var(--track-bg);
+    margin-top: 6px;
+    overflow: hidden;
+  }
+  .vu-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: var(--accent);
+    transition: width 0.11s linear, background 0.15s;
+  }
+
+  .route-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .route-select {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-family: inherit;
+    cursor: pointer;
+    outline: none;
+    text-align: right;
+  }
+  .route-select:hover { color: var(--text-primary); }
+
+  /* Settings View */
+  .settings-pane { display: none; }
+  .settings-pane.open { display: block; }
+  .mixer-pane.hidden { display: none; }
+
+  .setting-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    background: var(--row-bg);
+    border-radius: var(--row-radius);
+    margin-bottom: 6px;
+    font-size: 12.5px;
+  }
+  .setting-sub { font-size: 10.5px; color: var(--text-secondary); margin-top: 1px; }
+
+  .toggle {
+    width: 34px;
+    height: 19px;
+    border-radius: 99px;
+    background: var(--track-bg);
+    position: relative;
+    cursor: pointer;
+    border: none;
+    transition: background 0.2s;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #fff;
+    top: 2px;
+    left: 2px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    transition: transform 0.2s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { transform: translateX(15px); }
+
+  .json-box {
+    background: rgba(0,0,0,0.28);
+    border: 1px solid var(--shell-border);
+    border-radius: 8px;
+    padding: 8px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    line-height: 1.45;
+    max-height: 120px;
+    overflow: auto;
+    color: var(--text-primary);
+    margin: 6px 0 8px;
+    white-space: pre;
+  }
+  body.theme-light .json-box { background: rgba(0,0,0,0.06); }
+
+  .support-card {
+    background: var(--row-bg);
+    border: 1px solid var(--shell-border);
+    border-radius: var(--row-radius);
+    padding: 10px;
+    margin-top: 8px;
+  }
+  .support-title { font-size: 12px; font-weight: 650; margin-bottom: 3px; }
+  .support-sub { font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; line-height: 1.35; }
+  .btn-row { display: flex; gap: 6px; }
+  .pill-btn {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--shell-border);
+    background: var(--row-hover);
+    color: var(--text-primary);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    transition: background 0.15s;
+  }
+  .pill-btn:hover { background: var(--accent); color: #fff; border-color: transparent; }
+
+  /* Slap-to-Shush HUD */
+  .shush-hud {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    opacity: 0;
+    pointer-events: none;
+    background: var(--shell-bg);
+    backdrop-filter: var(--shell-blur);
+    -webkit-backdrop-filter: var(--shell-blur);
+    border: 1px solid var(--shell-border);
+    box-shadow: var(--shell-shadow), var(--shell-specular);
+    border-radius: 18px;
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 40;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .shush-hud.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  /* Design Lab Bottom-Left Dock */
+  .design-lab {
+    position: fixed;
+    left: 20px;
+    bottom: 20px;
+    width: 318px;
+    background: rgba(20, 22, 28, 0.78);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 16px;
+    padding: 13px;
+    color: #f5f5f7;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    z-index: 30;
+  }
+  .lab-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255,255,255,0.62);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .lab-group { margin-bottom: 9px; }
+  .lab-label { font-size: 11px; color: rgba(255,255,255,0.68); margin-bottom: 5px; }
+  .seg { display: flex; gap: 4px; background: rgba(255,255,255,0.08); padding: 3px; border-radius: 8px; }
+  .seg button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.72);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .seg button.active { background: rgba(255,255,255,0.2); color: #fff; }
+  .swatches { display: flex; gap: 8px; align-items: center; }
+  .swatch {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s;
+  }
+  .swatch.active { border-color: #fff; transform: scale(1.15); }
+  .lab-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .lab-cta {
+    flex: 1;
+    padding: 7px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.11);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .lab-cta:hover { background: rgba(255,255,255,0.2); }
+  .lab-cta.active-call { background: #34C759; color: #091c0f; border-color: transparent; }
+</style>
+</head>
+<body class="wp-tahoe theme-dark surface-glass">
+  <div class="desktop" id="desktop">
+    <!-- Menu Bar -->
+    <div class="menubar">
+      <div class="menubar-left">
+        <span class="menubar-item bold"></span>
+        <span class="menubar-item bold">Taper</span>
+        <span class="menubar-item">File</span>
+        <span class="menubar-item">Audio</span>
+        <span class="menubar-item">Window</span>
+      </div>
+      <div class="menubar-right">
+        <div class="taper-menu-btn" id="menuToggle" title="Toggle Taper Popover (⌥⌘V)">
+          <span>≡</span><span>Taper</span>
+        </div>
+        <span class="menubar-item">Wi‑Fi</span>
+        <span class="menubar-item" id="clock">Sun Dec 20 09:57</span>
+      </div>
+    </div>
+
+    <!-- Slap-to-Shush HUD -->
+    <div class="shush-hud" id="shushHud">
+      <div style="font-size:24px;">❄️</div>
+      <div>
+        <div style="font-size:13px;font-weight:700;" id="shushTitle">Chrome · Shushed</div>
+        <div style="font-size:11px;color:var(--text-secondary);">Slap-to-Shush impulse detected (2.1g)</div>
+      </div>
+    </div>
+
+    <!-- Popover -->
+    <div class="popover-wrap" id="popoverWrap">
+      <div class="popover">
+        <div class="pop-header">
+          <div class="brand">
+            <span>Taper</span>
+            <span class="brand-badge" id="surfaceBadge">Liquid Glass</span>
+          </div>
+          <div class="header-actions">
+            <button class="icon-btn" id="settingsBtn" title="Settings & config.json">⚙</button>
+          </div>
+        </div>
+
+        <!-- Mixer Pane -->
+        <div class="mixer-pane" id="mixerPane">
+          <div class="section-label">
+            <span>Master Output</span>
+            <span id="cpuLabel">Tap Engine · Active</span>
+          </div>
+          <div class="card-row">
+            <div class="row-top">
+              <div class="app-meta">
+                <div class="app-icon" style="background:var(--accent);">🔊</div>
+                <div class="app-name">MacBook Pro Speakers</div>
+              </div>
+              <div class="row-controls">
+                <span class="pct" id="masterPct">84%</span>
+              </div>
+            </div>
+            <div class="slider-wrap">
+              <input type="range" class="fader" id="masterSlider" min="0" max="100" value="84" />
+            </div>
+            <div class="vu-track"><div class="vu-fill" id="masterVu"></div></div>
+          </div>
+
+          <div class="section-label">
+            <span>Active Applications</span>
+            <span id="duckHeader">Auto-Ducking Ready</span>
+          </div>
+          <div id="appsContainer"></div>
+        </div>
+
+        <!-- Settings Pane -->
+        <div class="settings-pane" id="settingsPane">
+          <div class="section-label">
+            <span>Engine & Open Control</span>
+            <span>MIT License</span>
+          </div>
+          <div class="setting-item">
+            <div>
+              <div>Auto-Ducking on Voice Calls</div>
+              <div class="setting-sub">Ramps media to 25% (150ms attack)</div>
+            </div>
+            <button class="toggle on" id="toggleDuck"></button>
+          </div>
+          <div class="setting-item">
+            <div>
+              <div>Zero-Overhead Unity Bypass</div>
+              <div class="setting-sub">0% CPU when app is 100% on Default</div>
+            </div>
+            <button class="toggle on" id="toggleBypass"></button>
+          </div>
+          <div class="setting-item">
+            <div>
+              <div>Lab: Slap-to-Shush ❄️</div>
+              <div class="setting-sub">Opt-in IMU trigger · Off by default</div>
+            </div>
+            <button class="toggle on" id="toggleSlap"></button>
+          </div>
+
+          <div class="section-label" style="margin-top:4px;">
+            <span>~/.config/taper/config.json</span>
+            <button class="mini-btn" id="copyJsonBtn">Copy JSON</button>
+          </div>
+          <div class="json-box" id="jsonPreview"></div>
+
+          <div class="support-card" title="No popups, no guilt trips — just espresso.">
+            <div class="support-title">☕ Saved your eardrums?</div>
+            <div class="support-sub">Free &amp; MIT forever. Fuel the dev if Taper keeps your Discord calls civilized.</div>
+            <div class="btn-row">
+              <a class="pill-btn" href="#paypal" onclick="event.preventDefault();alert('Opens https://paypal.me/lucafrigato1999 in default browser — zero in-app network calls.');">Buy a Coffee (PayPal)</a>
+              <a class="pill-btn" href="#sponsors" onclick="event.preventDefault();alert('Opens https://github.com/sponsors/FrigaZzz in default browser.');">GitHub Sponsors</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Design Lab Dock -->
+    <div class="design-lab">
+      <div class="lab-title">
+        <span>Taper Design Lab</span>
+        <span>Interactive Preview</span>
+      </div>
+
+      <div class="lab-group">
+        <div class="lab-label">Wallpaper</div>
+        <div class="seg" id="wpSeg">
+          <button data-wp="sequoia">Sequoia Light</button>
+          <button data-wp="tahoe" class="active">Tahoe Dark</button>
+          <button data-wp="studio">Studio Neutral</button>
+        </div>
+      </div>
+
+      <div class="lab-group">
+        <div class="lab-label">Surface &amp; Appearance</div>
+        <div class="seg" id="surfaceSeg" style="margin-bottom:5px;">
+          <button data-surface="glass" class="active">Liquid Glass</button>
+          <button data-surface="matte">Studio Matte</button>
+        </div>
+        <div class="seg" id="themeSeg">
+          <button data-theme="auto" class="active">Auto</button>
+          <button data-theme="light">Light</button>
+          <button data-theme="dark">Dark</button>
+        </div>
+      </div>
+
+      <div class="lab-group">
+        <div class="lab-label">macOS System Accent Token</div>
+        <div class="swatches" id="accentSwatches">
+          <div class="swatch active" data-color="#007AFF" style="background:#007AFF" title="Blue"></div>
+          <div class="swatch" data-color="#AF52DE" style="background:#AF52DE" title="Purple"></div>
+          <div class="swatch" data-color="#FF2D55" style="background:#FF2D55" title="Pink"></div>
+          <div class="swatch" data-color="#FF9500" style="background:#FF9500" title="Orange"></div>
+          <div class="swatch" data-color="#34C759" style="background:#34C759" title="Green"></div>
+          <div class="swatch" data-color="#8E8E93" style="background:#8E8E93" title="Graphite"></div>
+        </div>
+      </div>
+
+      <div class="lab-actions">
+        <button class="lab-cta" id="callSimBtn">Simulate Voice Call</button>
+        <button class="lab-cta" id="slapTestBtn">Slap-to-Shush ❄️</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const state = {
+    wallpaper: 'tahoe',
+    surface: 'glass',
+    themeMode: 'auto',
+    accent: '#007AFF',
+    master: 84,
+    duckingEnabled: true,
+    bypassAtUnity: true,
+    slapEnabled: true,
+    voiceCallActive: false,
+    soloId: null,
+    apps: [
+      { id: 'com.spotify.client', name: 'Spotify', icon: '♫', color: '#1DB954', volume: 78, muted: false, device: 'Default', type: 'media', preDuckVolume: 78 },
+      { id: 'com.hnc.Discord', name: 'Discord', icon: '🎧', color: '#5865F2', volume: 118, muted: false, device: 'AirPods Pro', type: 'voice', preDuckVolume: 118 },
+      { id: 'com.google.Chrome', name: 'Chrome (YouTube)', icon: '▶', color: '#EA4335', volume: 100, muted: false, device: 'Default', type: 'media', preDuckVolume: 100 },
+      { id: 'com.mojang.minecraft', name: 'Minecraft', icon: '⛏', color: '#4CAF50', volume: 62, muted: false, device: 'Default', type: 'game', preDuckVolume: 62 }
+    ]
+  };
+
+  const devices = ['Default', 'AirPods Pro', 'MacBook Speakers', 'Studio Display'];
+
+  function applyTheme() {
+    const resolvedTheme = state.themeMode === 'auto'
+      ? (state.wallpaper === 'sequoia' ? 'light' : 'dark')
+      : state.themeMode;
+    document.body.className = `wp-${state.wallpaper} theme-${resolvedTheme} surface-${state.surface}`;
+    document.documentElement.style.setProperty('--accent', state.accent);
+    document.getElementById('surfaceBadge').textContent = state.surface === 'glass' ? 'Liquid Glass' : 'Studio Matte';
+    updateMasterSliderBg();
+    renderApps();
+    renderJson();
+  }
+
+  function updateMasterSliderBg() {
+    const el = document.getElementById('masterSlider');
+    const p = state.master;
+    el.style.background = `linear-gradient(90deg, ${state.accent} 0%, ${state.accent} ${p}%, var(--track-bg) ${p}%)`;
+    document.getElementById('masterPct').textContent = `${p}%`;
+  }
+
+  function effectiveVolume(app) {
+    if (app.muted) return 0;
+    if (state.soloId && state.soloId !== app.id) return 0;
+    if (state.voiceCallActive && state.duckingEnabled && app.id === 'com.spotify.client') {
+      return Math.min(app.volume, 25);
+    }
+    return app.volume;
+  }
+
+  function sliderBackground(val, muted) {
+    const pct = (val / 150) * 100;
+    if (muted) return `linear-gradient(90deg, #8E8E93 0%, #8E8E93 ${pct}%, var(--track-bg) ${pct}%)`;
+    if (val <= 100) {
+      return `linear-gradient(90deg, ${state.accent} 0%, ${state.accent} ${pct}%, var(--track-bg) ${pct}%)`;
+    }
+    return `linear-gradient(90deg, ${state.accent} 0%, ${state.accent} 66.66%, var(--boost) 66.66%, var(--boost) ${pct}%, var(--track-bg) ${pct}%)`;
+  }
+
+  function renderApps() {
+    const container = document.getElementById('appsContainer');
+    container.innerHTML = '';
+    let activeTaps = 0;
+
+    state.apps.forEach(app => {
+      const isDucked = state.voiceCallActive && state.duckingEnabled && app.id === 'com.spotify.client';
+      const dispVol = isDucked ? 25 : app.volume;
+      const isSolo = state.soloId === app.id;
+      const isBypassed = state.bypassAtUnity && !app.muted && !isDucked && app.volume === 100 && app.device === 'Default' && (!state.soloId || isSolo);
+      if (!isBypassed) activeTaps++;
+
+      const row = document.createElement('div');
+      row.className = `card-row${isDucked ? ' ducked' : ''}${app.muted || (state.soloId && !isSolo) ? ' muted' : ''}`;
+
+      let badgeHtml = '';
+      if (isDucked) badgeHtml = '<span class="pill duck">Ducked 25%</span>';
+      else if (state.voiceCallActive && app.id === 'com.hnc.Discord') badgeHtml = '<span class="pill call">Voice Active</span>';
+      else if (app.volume > 100 && !app.muted) badgeHtml = '<span class="pill boost">Boost</span>';
+      else if (isBypassed) badgeHtml = '<span class="pill bypass">Bypass 0% CPU</span>';
+
+      row.innerHTML = `
+        <div class="row-top">
+          <div class="app-meta">
+            <div class="app-icon" style="background:${app.color}">${app.icon}</div>
+            <div class="app-name">${app.name}</div>
+            ${badgeHtml}
+          </div>
+          <div class="row-controls">
+            <button class="mini-btn ${isSolo ? 'solo-on' : ''}" data-solo="${app.id}" title="Solo">S</button>
+            <button class="mini-btn ${app.muted ? 'mute-on' : ''}" data-mute="${app.id}" title="Mute">${app.muted ? 'M' : '🔊'}</button>
+            <span class="pct ${dispVol > 100 && !app.muted ? 'is-boost' : ''}">${app.muted ? 'Mute' : dispVol + '%'}</span>
+          </div>
+        </div>
+        <div class="slider-wrap">
+          <div class="unity-tick" title="100% Unity Detent"></div>
+          <input type="range" class="fader" data-slider="${app.id}" min="0" max="150" value="${dispVol}" style="background:${sliderBackground(dispVol, app.muted)}" />
+        </div>
+        <div class="vu-track"><div class="vu-fill" id="vu-${app.id.replace(/\./g,'_')}"></div></div>
+        <div class="route-row">
+          <span>Output</span>
+          <select class="route-select" data-device="${app.id}">
+            ${devices.map(d => `<option value="${d}" ${app.device === d ? 'selected' : ''}>${d}</option>`).join('')}
+          </select>
+        </div>
+      `;
+      container.appendChild(row);
+    });
+
+    document.getElementById('cpuLabel').textContent = `${activeTaps} Active Taps`;
+    document.getElementById('duckHeader').textContent = state.voiceCallActive ? 'Ducking Active (25%)' : 'Auto-Ducking Ready';
+
+    container.querySelectorAll('[data-slider]').forEach(sl => {
+      sl.addEventListener('input', e => {
+        const app = state.apps.find(a => a.id === sl.dataset.slider);
+        let val = parseInt(e.target.value, 10);
+        if (Math.abs(val - 100) <= 3) val = 100; // Magnetic 100% unity snap
+        app.volume = val;
+        if (val > 0 && app.muted) app.muted = false;
+        e.target.value = val;
+        renderApps();
+        renderJson();
+      });
+    });
+
+    container.querySelectorAll('[data-mute]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const app = state.apps.find(a => a.id === btn.dataset.mute);
+        app.muted = !app.muted;
+        renderApps();
+        renderJson();
+      });
+    });
+
+    container.querySelectorAll('[data-solo]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.soloId = state.soloId === btn.dataset.solo ? null : btn.dataset.solo;
+        renderApps();
+      });
+    });
+
+    container.querySelectorAll('[data-device]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const app = state.apps.find(a => a.id === sel.dataset.device);
+        app.device = sel.value;
+        renderApps();
+        renderJson();
+      });
+    });
+  }
+
+  function renderJson() {
+    const appsObj = {};
+    state.apps.forEach(a => {
+      appsObj[a.id] = { volume: Number((a.volume / 100).toFixed(2)), muted: a.muted, deviceUID: a.device.toLowerCase().replace(/\s+/g, '-') };
+    });
+    const cfg = {
+      version: 1,
+      ui: { surface: state.surface, appearance: state.themeMode, accent: state.accent === '#007AFF' ? 'system' : state.accent },
+      audio: { maxGain: 1.5, curve: 'logarithmic', bypassAtUnity: state.bypassAtUnity },
+      ducking: { enabled: state.duckingEnabled, targetLevel: 0.25, attackMs: 150, releaseMs: 600 },
+      lab: { slapToShush: state.slapEnabled, holidayTheme: 'silent-night' },
+      apps: appsObj
+    };
+    document.getElementById('jsonPreview').textContent = JSON.stringify(cfg, null, 2);
+  }
+
+  // Controls
+  document.getElementById('masterSlider').addEventListener('input', e => {
+    state.master = parseInt(e.target.value, 10);
+    updateMasterSliderBg();
+  });
+
+  document.getElementById('menuToggle').addEventListener('click', () => {
+    document.getElementById('popoverWrap').classList.toggle('hidden');
+  });
+
+  document.getElementById('settingsBtn').addEventListener('click', () => {
+    const sp = document.getElementById('settingsPane');
+    const mp = document.getElementById('mixerPane');
+    const btn = document.getElementById('settingsBtn');
+    const open = sp.classList.toggle('open');
+    mp.classList.toggle('hidden', open);
+    btn.classList.toggle('active', open);
+  });
+
+  document.getElementById('toggleDuck').addEventListener('click', function() {
+    state.duckingEnabled = !state.duckingEnabled;
+    this.classList.toggle('on', state.duckingEnabled);
+    renderApps(); renderJson();
+  });
+  document.getElementById('toggleBypass').addEventListener('click', function() {
+    state.bypassAtUnity = !state.bypassAtUnity;
+    this.classList.toggle('on', state.bypassAtUnity);
+    renderApps(); renderJson();
+  });
+  document.getElementById('toggleSlap').addEventListener('click', function() {
+    state.slapEnabled = !state.slapEnabled;
+    this.classList.toggle('on', state.slapEnabled);
+    renderJson();
+  });
+
+  document.getElementById('copyJsonBtn').addEventListener('click', function() {
+    navigator.clipboard?.writeText(document.getElementById('jsonPreview').textContent);
+    this.textContent = 'Copied!';
+    setTimeout(() => this.textContent = 'Copy JSON', 1400);
+  });
+
+  // Design Lab Switches
+  document.querySelectorAll('#wpSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#wpSeg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.wallpaper = b.dataset.wp;
+    applyTheme();
+  }));
+  document.querySelectorAll('#surfaceSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#surfaceSeg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.surface = b.dataset.surface;
+    applyTheme();
+  }));
+  document.querySelectorAll('#themeSeg button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#themeSeg button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.themeMode = b.dataset.theme;
+    applyTheme();
+  }));
+  document.querySelectorAll('#accentSwatches .swatch').forEach(s => s.addEventListener('click', () => {
+    document.querySelectorAll('#accentSwatches .swatch').forEach(x => x.classList.remove('active'));
+    s.classList.add('active');
+    state.accent = s.dataset.color;
+    applyTheme();
+  }));
+
+  // Simulate Voice Call
+  document.getElementById('callSimBtn').addEventListener('click', function() {
+    state.voiceCallActive = !state.voiceCallActive;
+    this.classList.toggle('active-call', state.voiceCallActive);
+    this.textContent = state.voiceCallActive ? 'End Voice Call' : 'Simulate Voice Call';
+    renderApps();
+  });
+
+  // Test Slap-to-Shush
+  document.getElementById('slapTestBtn').addEventListener('click', () => {
+    const desk = document.getElementById('desktop');
+    desk.classList.remove('shake');
+    void desk.offsetWidth;
+    desk.classList.add('shake');
+
+    // Mute loudest unmuted media/browser app (fallback to loudest app)
+    const candidates = state.apps.filter(a => !a.muted);
+    const target = candidates.sort((a, b) => b.volume - a.volume)[0] || state.apps[2];
+    target.muted = true;
+    renderApps(); renderJson();
+
+    const hud = document.getElementById('shushHud');
+    document.getElementById('shushTitle').textContent = `${target.name} · Shushed`;
+    hud.classList.add('show');
+    setTimeout(() => hud.classList.remove('show'), 2200);
+  });
+
+  // Live VU Meters
+  setInterval(() => {
+    let maxLvl = 0;
+    state.apps.forEach(app => {
+      const eff = effectiveVolume(app);
+      const el = document.getElementById(`vu-${app.id.replace(/\./g,'_')}`);
+      if (!el) return;
+      if (eff <= 0) { el.style.width = '0%'; return; }
+      const base = app.id === 'com.hnc.Discord' && !state.voiceCallActive ? 0.14 : 0.45;
+      const lvl = Math.min(100, (base + Math.random() * 0.42) * eff * (state.master / 100));
+      maxLvl = Math.max(maxLvl, lvl);
+      el.style.width = `${lvl.toFixed(1)}%`;
+      el.style.background = eff > 100 ? 'var(--boost)' : 'var(--accent)';
+    });
+    const mVu = document.getElementById('masterVu');
+    if (mVu) mVu.style.width = `${Math.min(100, maxLvl * 1.05).toFixed(1)}%`;
+  }, 140);
+
+  applyTheme();
+</script>
+</body>
+</html>

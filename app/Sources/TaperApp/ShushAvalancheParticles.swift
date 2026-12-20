@@ -1,0 +1,132 @@
+import SwiftUI
+
+extension AvalancheFX {
+    /// Every avalanche emitter, analytic (drag / ballistics) and batched per colour + alpha bucket.
+    static func particles(_ ctx: inout GraphicsContext, _ f: AvalancheFrame, offset off: CGSize) {
+        let t = f.t, w = f.w, h = f.h, k = f.k
+        var m = ctx
+        m.translateBy(x: off.width, y: off.height)
+        var ice = DotBatch(), mid = DotBatch(), halo = DotBatch(peak: 0.3)
+
+        // Crack dust: falls from the crack line 0.30–0.55 s.
+        for i in 0..<40 {
+            let tau = t - 0.30 - 0.25 * Ease.rnd(i, 901)
+            guard tau > 0, tau < 0.7 else { continue }
+            let x: Double = w / 2 + (Ease.rnd(i, 902) - 0.5) * w
+            let y: Double = 66 * k + f.ledgeDrop(t) + (30 + 60 * Ease.rnd(i, 903)) * tau + 300 * tau * tau
+            let r: Double = 0.5 + 0.75 * Ease.rnd(i, 904), a = 1 - Ease.seg(tau, 0.4, 0.7)
+            halo.disc(x, y, r + 0.7, 0.3 * a)
+            if i % 2 == 0 { ice.disc(x, y, r, a) } else { mid.disc(x, y, r, a) }
+        }
+
+        // Powder puffs ahead of the front, in one blur layer bounded to the front band.
+        let fr = f.front(t)
+        if t > 0.45, fr < h + 260 {
+            var pb = m
+            pb.clip(to: Path(CGRect(x: -40, y: fr - 200, width: w + 80, height: 400)))
+            pb.addFilter(.blur(radius: 10))
+            pb.drawLayer { l in
+                for i in 0..<36 {
+                    let s = 0.42 + 0.8 * Double(i) / 36 + 0.05 * Ease.rnd(i, 911)
+                    let q = (t - s) / 0.5
+                    guard q > 0, q < 1 else { continue }
+                    let r: Double = (60 + 100 * Ease.rnd(i, 912)) * k * (1 + 0.3 * q)
+                    let c = CGPoint(x: Ease.rnd(i, 913) * w, y: fr - 30 * k + 110 * k * Ease.rnd(i, 914) * q + 0.2 * (fr - f.front(s)) * 0.2)
+                    let a: Double = 0.65 * sin(Double.pi * q)
+                    l.fill(Shapes.circle(c, r), with: .radialGradient(Gradient(colors: [Pal.ice.opacity(a), Pal.frost.opacity(a * 0.35), Pal.frost.opacity(0)]),
+                                                                       center: c, startRadius: 0, endRadius: r))
+                }
+            }
+        }
+
+        // Chunks: two-tone snowballs sprayed down/forward from the front, 0.45–1.25 s.
+        var chunk = Path(), chunkLit = Path()
+        for i in 0..<240 {
+            let s = 0.45 + 0.8 * Double(i) / 240
+            let tau = t - s
+            guard tau > 0, tau < 0.55 else { continue }
+            let a: Double = (90 + (Ease.rnd(i, 921) - 0.5) * 70) * Double.pi / 180
+            let v0: Double = 220 + 300 * Ease.rnd(i, 922)
+            let x: Double = Ease.rnd(i, 923) * w + cos(a) * v0 * tau
+            let y: Double = f.front(s) + 10 * k + sin(a) * v0 * tau + 700 * tau * tau
+            let r: Double = (2 + 6 * Ease.rnd(i, 924)) * (1 - 0.4 * tau / 0.55)
+            chunk.addEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
+            chunkLit.addEllipse(in: CGRect(x: x - r * 0.7, y: y - r * 0.7, width: r * 0.8, height: r * 0.8))
+        }
+        m.fill(chunk, with: .color(Color(hex: 0xDCE6F5)))
+        m.fill(chunkLit, with: .color(Pal.ice))
+        m.stroke(chunk, with: .color(Pal.steel.opacity(0.3)), lineWidth: 1)
+
+        // Settle haze rising 1.25–2.2 s with curl noise.
+        for i in 0..<120 {
+            let s = 1.25 + 0.4 * Ease.rnd(i, 931)
+            let tau = t - s
+            guard tau > 0, t < 2.2 else { continue }
+            var x: Double = Ease.rnd(i, 932) * w, y: Double = Ease.rnd(i, 933) * h - (10 + 25 * Ease.rnd(i, 934)) * tau
+            x += 16 * sin(y * 0.012 + t * 1.1); y += 16 * cos(x * 0.012 - t * 1.1)
+            let a: Double = 0.5 * (1 - Ease.seg(t, s, 2.2)) * Ease.seg(tau, 0, 0.15)
+            let r: Double = 1 + 1.5 * Ease.rnd(i, 935)
+            halo.disc(x, y, r + 0.8, 0.5 * a)
+            ice.soft(x, y, r, a)
+        }
+
+        // Carve chips: 12 per glyph from the carve head, up-right under gravity.
+        let hero = HeroWord(ctx, size: Stage.heroSize(w))
+        for i in 0..<60 {
+            let g = i / 12, j = i % 12
+            let st = 1.35 + 0.07 * Double(g) + 0.2 * Double(j) / 12
+            let tau = t - st
+            guard tau > 0, tau < 0.45 else { continue }
+            let head: Double = Double(f.heroC.x) + hero.offsets[g] - hero.widths[g] / 2 + hero.widths[g] * Ease.outQuint(Double(j) / 12)
+            let a: Double = (-60 + (Ease.rnd(i, 941) - 0.5) * 50) * Double.pi / 180
+            let v0: Double = 240 + 180 * Ease.rnd(i, 942)
+            let x = head + cos(a) * v0 * tau
+            let y = Double(f.heroC.y) + (Ease.rnd(i, 943) - 0.5) * 0.5 * hero.height + sin(a) * v0 * tau + 750 * tau * tau
+            let r: Double = 1 + 1.5 * Ease.rnd(i, 944), al = 1 - Ease.seg(tau, 0.3, 0.45)
+            halo.disc(x, y, r + 0.8, 0.3 * al)
+            mid.disc(x, y, r, al)
+        }
+
+        // Tag settle dust (12) when the plate lands.
+        for i in 0..<12 {
+            let tau = t - 1.86
+            guard tau > 0, tau < 0.4 else { continue }
+            let side: Double = i % 2 == 0 ? -1 : 1
+            let x: Double = Double(f.heroC.x) + side * (120 + 160 * Ease.rnd(i, 951)) + side * 120 * tau
+            let y: Double = Double(f.heroC.y) + 0.12 * h + 20 - 60 * tau + 300 * tau * tau
+            halo.disc(x, y, 2, 0.3 * (1 - tau / 0.4))
+            ice.disc(x, y, 1.3, 1 - tau / 0.4)
+        }
+
+        halo.fill(&m, Pal.night)
+        mid.fill(&m, Pal.midSnow)
+        ice.fill(&m, Pal.ice)
+
+        // Screen-space: surface snowfall from 1.4 s, then the slide curtain.
+        let clear = 1 - Ease.inOutCubic(Ease.seg(t, 3.40, 3.80))
+        var fall = DotBatch(), fallHalo = DotBatch(peak: 0.25)
+        for i in 0..<150 where t > 1.4 {
+            let age = t - 1.4
+            let x: Double = Ease.rnd(i, 961) * w + 10 * sin(2 * Double.pi * 0.5 * t + Double(i))
+            let y: Double = (Ease.rnd(i, 962) * h * 1.2 - h * 0.2 + age * (50 + 30 * Ease.rnd(i, 963))).truncatingRemainder(dividingBy: h + 20)
+            let r: Double = 1.25 + 1.5 * Ease.rnd(i, 964)
+            let a = Ease.clamp(age / 0.3) * clear
+            fallHalo.disc(x, y, r + 0.6, 0.25 * a)
+            fall.soft(x, y, r, a)
+        }
+        for i in 0..<160 where t > 2.85 {
+            let rel = 2.85 + 0.6 * Ease.rnd(i, 971)
+            let tau = t - rel
+            guard tau > 0, tau < 0.6 else { continue }
+            let y0 = f.slabDrop(0, at: rel) + off.height
+            let x: Double = Ease.rnd(i, 972) * w + 10 * sin(2 * Double.pi * 0.6 * t + Double(i))
+            let y: Double = y0 - 10 + (120 + 180 * Ease.rnd(i, 973)) * tau
+            let r: Double = 1 + 2 * Ease.rnd(i, 974)
+            let a = 0.8 * (1 - tau / 0.6) * clear
+            fallHalo.disc(x, y, r + 0.6, 0.25 * a)
+            fall.soft(x, y, r, a)
+        }
+        fallHalo.fill(&ctx, Pal.night)
+        fall.fill(&ctx, Pal.ice)
+    }
+}

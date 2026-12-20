@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "taper-dev": {
+      "command": "./app/.build/debug/taper-mcp",
+      "args": []
+    }
+  }
+}
