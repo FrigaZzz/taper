@@ -16,7 +16,8 @@ public struct TaperConfig: Codable, Equatable, Sendable {
         public var compactMode: Bool = false
         public var pinnablePanel: Bool = true
         public var panelOpacity: Double = 1.0
-        public var frontmostHudShortcut: String = "Option+Volume"
+        /// ⌥⌘V opens the mixer from anywhere (Carbon hot key: no permission needed).
+        public var openMixerHotkey: Bool = true
 
         public init() {}
     }
@@ -348,6 +349,7 @@ public enum MixerAction: Equatable, Sendable {
     case setSlapSensitivity(g: Double)
     case setHingeToWhisperEnabled(Bool)
     case setHolidayTheme(String)
+    case setOpenMixerHotkey(Bool)
     case setSimulatedVoiceCall(Bool)
     case shushLoudestApp(reason: String)
     case setHingeAngle(degrees: Double)

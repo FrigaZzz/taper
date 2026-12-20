@@ -9,6 +9,8 @@ struct MixerPopoverView: View {
     @ObservedObject var floatingController: FloatingWindowController
 
     @State private var showingSettings = false
+    @State private var selectedID: String?
+    @FocusState private var mixerFocused: Bool
 
     init(store: MixerStore, floatingController: FloatingWindowController) {
         self.store = store
@@ -38,6 +40,11 @@ struct MixerPopoverView: View {
                     CappedScroll(maxHeight: TaperTokens.maxScrollHeight) {
                         mixerPane
                     }
+                    .focusable()
+                    .focusEffectDisabled()
+                    .focused($mixerFocused)
+                    .onAppear { mixerFocused = true }
+                    .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow, "m", "s"], action: handleKey)
                     .transition(.move(edge: .leading).combined(with: .opacity))
                 }
             }
@@ -46,6 +53,37 @@ struct MixerPopoverView: View {
             .clipped()
             .onExitCommand { if showingSettings { toggleSettings() } }
         }
+    }
+
+    /// Keyboard control: ↑/↓ pick an app, ←/→ change its volume by 5% (⌥ for 1%), M mute, S solo.
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        let channels = store.state.channels
+        guard !channels.isEmpty else { return .ignored }
+        let index = channels.firstIndex { $0.id == selectedID }
+        switch press.key {
+        case .upArrow, .downArrow:
+            let next = press.key == .upArrow ? (index ?? channels.count) - 1 : (index ?? -1) + 1
+            selectedID = channels[min(max(next, 0), channels.count - 1)].id
+            return .handled
+        default:
+            break
+        }
+        let channel = channels[index ?? 0]
+        selectedID = channel.id
+        switch press.key {
+        case .leftArrow, .rightArrow:
+            let step: Float = press.modifiers.contains(.option) ? 0.01 : 0.05
+            let maxGain = store.state.config.audio.maxGain
+            let target = min(maxGain, max(0, channel.volume + (press.key == .rightArrow ? step : -step)))
+            store.send(.setVolume(bundleID: channel.id, volume: PerceptualGainCurve.snapVolume(target, maxGain: maxGain)))
+        case "m":
+            store.send(.setMuted(bundleID: channel.id, muted: !channel.muted))
+        case "s":
+            store.send(.setSolo(bundleID: channel.isSoloed ? nil : channel.id))
+        default:
+            return .ignored
+        }
+        return .handled
     }
 
     private func toggleSettings() {
@@ -107,6 +145,12 @@ struct MixerPopoverView: View {
             } else {
                 ForEach(store.state.channels) { ch in
                     AppChannelRow(channel: ch, store: store)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
+                        .background(Color.accentColor.opacity(selectedID == ch.id && mixerFocused ? 0.14 : 0),
+                                    in: RoundedRectangle(cornerRadius: 8))
+                        .padding(.horizontal, -6)
+                        .padding(.vertical, -4)
                 }
             }
         }

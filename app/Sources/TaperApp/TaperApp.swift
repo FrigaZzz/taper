@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import Combine
+import Carbon.HIToolbox
 import TaperDomain
 import TaperComposition
 
@@ -23,6 +24,8 @@ final class TaperAppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var shushSubscription: AnyCancellable?
     private var appearanceSubscription: AnyCancellable?
+    private var hotKeySubscription: AnyCancellable?
+    private var openMixerHotKey: GlobalHotKey?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if SnapshotRenderer.runIfRequested() {
@@ -69,6 +72,17 @@ final class TaperAppDelegate: NSObject, NSApplicationDelegate {
                 self?.popover.appearance = appearance // NSPopover keeps its own; it ignores NSApp's
             }
 
+        hotKeySubscription = store.$state
+            .map(\.config.ui.openMixerHotkey)
+            .removeDuplicates()
+            .sink { [weak self] enabled in
+                guard let self else { return }
+                self.openMixerHotKey?.unregister()
+                self.openMixerHotKey = enabled
+                    ? GlobalHotKey(keyCode: kVK_ANSI_V, modifiers: optionKey | cmdKey) { [weak self] in self?.toggleFromHotKey() }
+                    : nil
+            }
+
         shushSubscription = store.$state
             .map(\.lastShushNotice)
             .removeDuplicates()
@@ -89,10 +103,18 @@ final class TaperAppDelegate: NSObject, NSApplicationDelegate {
             }
     }
 
+    private func toggleFromHotKey() {
+        if let button = statusItem?.button { togglePopover(button) }
+    }
+
     @objc private func togglePopover(_ sender: NSStatusBarButton) {
         if popover.isShown {
             popover.performClose(sender)
         } else {
+            // Always open on the mixer: a fresh root view resets the Settings drill-in (and any
+            // other transient page state) left over from the last time the popover was open.
+            (popover.contentViewController as? NSHostingController<MixerPopoverView>)?.rootView =
+                MixerPopoverView(store: store, floatingController: floatingController)
             popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
             // Become key immediately: otherwise the first click inside is spent activating the app.
             NSApp.activate()

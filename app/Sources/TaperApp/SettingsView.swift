@@ -60,6 +60,7 @@ private struct GeneralPane: View {
                             openAtLogin = SMAppService.mainApp.status == .enabled
                         }
                     }
+                Toggle("Open the mixer with ⌥⌘V", isOn: store.binding(\.ui.openMixerHotkey, MixerAction.setOpenMixerHotkey))
                 if let loginError {
                     Text(loginError).font(.caption).foregroundStyle(.secondary)
                 }

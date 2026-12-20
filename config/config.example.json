@@ -7,7 +7,7 @@
     "showMeters": true,
     "compactMode": false,
     "pinnablePanel": true,
-    "frontmostHudShortcut": "Option+Volume",
+    "openMixerHotkey": true,
     "panelOpacity": 1.0
   },
   "audio": {

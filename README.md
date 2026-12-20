@@ -14,6 +14,7 @@ It uses Apple's **Core Audio Process Taps** (macOS 14.2+), so there is no virtua
 - **Zero cost at 100%**: an app at 100%, unmuted and on the default output is not processed at all.
 - **Plain-text config** at `~/.config/taper/config.json`, watched live. Edit it by hand if you like.
 - **Floating mini mixer** you can pin above other windows.
+- **Keyboard**: ⌥⌘V opens the mixer from anywhere (can be turned off). In the mixer, ↑/↓ pick an app, ←/→ change its volume (⌥ for 1% steps), M mutes, S solos; ⌘, opens Settings, Esc goes back.
 - **Lab** (off by default, Apple Silicon MacBooks): *Slap-to-Shush* mutes the loudest app when you slap the palm rest, with a choice of three holiday animations; *Hinge-to-Whisper* fades audio as you close the lid.
 
 ## Requirements
@@ -24,7 +25,9 @@ It uses Apple's **Core Audio Process Taps** (macOS 14.2+), so there is no virtua
 
 ## Install
 
-There is no signed release yet. Build it yourself:
+**Download:** grab `Taper-<version>-arm64.zip` from [Releases](https://github.com/FrigaZzz/taper/releases), unzip and move `Taper.app` to Applications. It is ad-hoc signed, not notarized, so the first time right-click it and choose **Open**.
+
+**Or build it yourself:**
 
 ```bash
 git clone https://github.com/FrigaZzz/taper.git

@@ -127,6 +127,10 @@ public enum MixerReducer {
             state.config.lab.slapSensitivityG = min(max(g, 0.05), 3.0)
             return Effect(shouldPersistConfig: true)
 
+        case .setOpenMixerHotkey(let enabled):
+            state.config.ui.openMixerHotkey = enabled
+            return Effect(shouldPersistConfig: true)
+
         case .setHolidayTheme(let theme):
             state.config.lab.holidayTheme = theme
             return Effect(shouldPersistConfig: true)

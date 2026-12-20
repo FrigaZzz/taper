@@ -82,7 +82,7 @@ Toolchain notes:
   `docs/hig/` is gitignored). Settings are a drill-in page inside the popover (grouped Form, ‹ / Esc to go back),
   so opening them never moves focus to a second window.
 - Slap-to-Shush animations follow `docs/SHUSH_ANIMATIONS.md` (director spec with per-frame acceptance checklist).
-- `TaperApp --render-snapshots <dir>` also writes Slap-to-Shush animation frames (`shush-<style>-<t>.png`).
+- `TaperApp --render-snapshots <dir>` also writes Slap-to-Shush animation frames (`shush-<style>-<light|dark>-<t>.png`, plus Reduce Motion poses `shushrm-<style>-light.png`).
 - Taper.app is single-instance: a second launch exits, since two instances would double-tap every app.
 - Live tap measurements need *System Audio Recording Only* permission for the process that launches the tools
   (Terminal, the IDE, or the agent host). Without it taps stream exact zeros and the Silent-Tap Guard fires.
