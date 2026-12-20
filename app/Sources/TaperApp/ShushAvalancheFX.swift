@@ -75,7 +75,7 @@ enum AvalancheFX {
         c.stroke(path, with: .color(Pal.night.opacity(0.75)), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
     }
 
-    private static func reveal(_ pts: [CGPoint], cx: Double, ext: Double) -> Path {
+    static func reveal(_ pts: [CGPoint], cx: Double, ext: Double) -> Path {
         var path = Path()
         var started = false
         for (i, p) in pts.enumerated() {
@@ -107,11 +107,27 @@ enum AvalancheFX {
         for i in 0..<420 {
             let x = Ease.rnd(i, 801) * f.w
             let y = Ease.rnd(i, 802) * span - span + scroll + 100
-            let r = 0.5 + 0.5 * Ease.rnd(i, 803)
-            if i % 2 == 0 { lit.disc(x, y, r, 0.7) } else { dim.disc(x, y, r, 0.35) }
+            if i % 2 == 0 { lit.disc(x, y, 0.5 + 0.5 * Ease.rnd(i, 803), 0.7) } else { dim.disc(x, y, 0.75 + 0.5 * Ease.rnd(i, 803), 0.5) }
         }
         lit.fill(&ctx, Pal.ice)
         dim.fill(&ctx, Pal.midSnow)
+    }
+
+    /// Snowfield form: 6 broad drift undulations + a 24 pt ambient-occlusion band along the screen top.
+    static func surface(_ ctx: inout GraphicsContext, _ f: AvalancheFrame, scroll: Double) {
+        for i in 0..<6 {
+            let lambda: Double = 600 + 300 * Ease.rnd(i, 991), th: Double = 80 + 60 * Ease.rnd(i, 992)
+            let yc: Double = (Double(i) + 0.5) / 6 * f.h + scroll - f.h - 200, ph = Ease.rnd(i, 993) * 6.28
+            var band = Path()
+            band.move(to: CGPoint(x: -60, y: yc))
+            for x in stride(from: -60.0, through: f.w + 60, by: 24) { band.addLine(to: CGPoint(x: x, y: yc + 30 * sin(x / lambda * 2 * Double.pi + ph))) }
+            for x in stride(from: f.w + 60, through: -60.0, by: -24) { band.addLine(to: CGPoint(x: x, y: yc + th + 30 * sin(x / lambda * 2 * Double.pi + ph + 0.8))) }
+            band.closeSubpath()
+            ctx.fill(band, with: .linearGradient(Gradient(colors: [Pal.shadowSnow.opacity(0), Pal.shadowSnow.opacity(0.06), Pal.shadowSnow.opacity(0)]),
+                                                 startPoint: CGPoint(x: 0, y: yc - 30), endPoint: CGPoint(x: 0, y: yc + th + 30)))
+        }
+        ctx.fill(Path(CGRect(x: -60, y: 0, width: f.w + 120, height: 24)), with: .linearGradient(
+            Gradient(colors: [Pal.shadowSnow.opacity(0.25), Pal.shadowSnow.opacity(0)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: 24)))
     }
 
     private static func lobe(_ i: Int, _ f: AvalancheFrame, count: Int, salt: Int) -> (x: Double, r0: Double, dx: Double, dy: Double, r: Double) {
@@ -123,21 +139,92 @@ enum AvalancheFX {
         return (x, r0, 16 * cos(2 * Double.pi * fr * tt + ph), 16 * sin(2 * Double.pi * fr * tt + ph), r)
     }
 
+    /// Churning cauliflower front: 18 main lobes (ragged ±40 pt), 14 lead lobes protruding ahead and 26 sub-lobes
+    /// on the upper contour, merged into ONE silhouette shaded by a single vertical gradient. Highlights are soft
+    /// radials only (no strokes); a 3 pt `steel` underside lip gives the contact edge. Ledge = the same at ×0.4.
     static func frontLobes(_ ctx: inout GraphicsContext, _ f: AvalancheFrame, front: Double) {
-        for i in 0..<18 {
-            let l = lobe(i, f, count: 18, salt: 820)
-            let g = 0.3 + 0.7 * Ease.seg(front, AvalancheFrame.ledge, 0.45 * f.h)
-            let c = CGPoint(x: l.x + l.dx * g, y: front - 0.35 * l.r0 * g + l.dy * g)
-            guard Double(c.y) - l.r < f.h + 30 else { continue }
-            shadedLobe(&ctx, c, l.r * g, rimLower: true)
+        let g = 0.4 + 0.6 * Ease.seg(front, AvalancheFrame.ledge, 0.45 * f.h)
+        let tt = f.still ? 0.4 : f.t
+        var lobes: [(c: CGPoint, r: Double)] = []
+        func churn(_ i: Int, _ salt: Int) -> (dx: Double, dy: Double, breathe: Double) {
+            let ph = Ease.rnd(i, salt) * 6.28, fr = 1.8 + 0.8 * Ease.rnd(i, salt + 1)
+            let slip: Double = 22 * ((tt + Ease.rnd(i, salt + 2)).truncatingRemainder(dividingBy: 1)) // forward-and-down slip, reset by hash
+            return (16 * cos(2 * Double.pi * fr * tt + ph), 16 * sin(2 * Double.pi * fr * tt + ph) + slip, 1 + 0.10 * sin(2 * Double.pi * 1.3 * tt + ph))
         }
+        var mains: [(c: CGPoint, r: Double)] = []
+        for i in 0..<18 {
+            let r0: Double = (70 + 60 * Ease.rnd(i, 820)) * f.k * g
+            let ch = churn(i, 821)
+            let x: Double = (Double(i) + 0.5) / 18 * f.w + (Ease.rnd(i, 824) - 0.5) * 40
+            let y: Double = front - 0.45 * r0 + (Ease.rnd(i, 825) - 0.5) * 80 * g + (ch.dy - 11) * g
+            mains.append((CGPoint(x: x + ch.dx * g, y: y), r0 * ch.breathe))
+        }
+        lobes += mains
+        for i in 0..<14 {
+            let r: Double = (50 + 40 * Ease.rnd(i, 830)) * f.k * g
+            let ch = churn(i, 831)
+            let x: Double = (Double(i) + Ease.rnd(i, 834)) / 14 * f.w
+            let y: Double = front + (30 + 50 * Ease.rnd(i, 835)) * g - r + (ch.dy - 11) * g
+            lobes.append((CGPoint(x: x + ch.dx * g, y: y), r * ch.breathe))
+        }
+        for i in 0..<26 {
+            let m = mains[i % 18]
+            let a: Double = (200 + 140 * Ease.rnd(i, 840)) * Double.pi / 180
+            let r: Double = (22 + 26 * Ease.rnd(i, 841)) * f.k * g * churn(i, 842).breathe
+            lobes.append((CGPoint(x: Double(m.c.x) + cos(a) * m.r * 0.85, y: Double(m.c.y) + sin(a) * m.r * 0.85), r))
+        }
+        lobes = lobes.filter { Double($0.c.y) - $0.r < f.h + 30 }
+        guard !lobes.isEmpty else { return }
+        var shape = Path()
+        for l in lobes { shape.addPath(Shapes.circle(l.c, l.r)) }
+        var lip = ctx
+        lip.clip(to: Path(CGRect(x: -100, y: front - 60 * g, width: f.w + 200, height: f.h + 400)))
+        lip.fill(shape.offsetBy(dx: 0, dy: 3), with: .color(Pal.steel.opacity(0.5)))
+        ctx.fill(shape, with: .linearGradient(Gradient(stops: [
+            .init(color: Pal.snowLit, location: 0), .init(color: Color(hex: 0xC9D8EE), location: 0.62), .init(color: Pal.shadowSnow.opacity(0.9), location: 1),
+        ]), startPoint: CGPoint(x: 0, y: front - 220 * g), endPoint: CGPoint(x: 0, y: front + 60 * g)))
+        var soft = ctx
+        soft.clip(to: shape)
+        for l in lobes {
+            let hc = CGPoint(x: Double(l.c.x) - 0.3 * l.r, y: Double(l.c.y) - 0.35 * l.r)
+            soft.fill(Shapes.circle(hc, 0.55 * l.r), with: .radialGradient(Gradient(colors: [Pal.ice.opacity(0.30), Pal.ice.opacity(0)]),
+                                                                          center: hc, startRadius: 0, endRadius: 0.55 * l.r))
+        }
+        grain(&soft, f, scroll: front + 37)
     }
 
-    static func bankLobes(_ ctx: inout GraphicsContext, _ f: AvalancheFrame, top: Double) {
-        for i in 0..<18 {
-            let l = lobe(i, f, count: 18, salt: 820)
-            shadedLobe(&ctx, CGPoint(x: l.x, y: top + 0.45 * l.r0), l.r * 0.8, rimLower: false)
+    /// Dark 2 pt `steel` hairline: the creak crack before the slabs part.
+    static func hairline(_ ctx: inout GraphicsContext, _ f: AvalancheFrame, _ line: [CGPoint], progress: Double) {
+        guard progress > 0 else { return }
+        ctx.stroke(reveal(line, cx: f.w / 2, ext: progress * (f.w / 2 + 60)), with: .color(Pal.steel), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+    }
+
+    /// Crumbling powder in the slab gaps: 40 falling particles + a 10 pt blurred `ice` strip per gap.
+    static func gapPowder(_ ctx: inout GraphicsContext, _ f: AvalancheFrame, lines: [[CGPoint]], offset off: CGSize) {
+        var dots = DotBatch(), halo = DotBatch(peak: 0.3)
+        for (n, line) in lines.enumerated() {
+            let y0 = Double(line[0].y) + off.height
+            let upper = f.slabDrop(n, at: f.t), lower = f.slabDrop(n + 1, at: f.t)
+            let gap = lower - upper
+            guard gap > 1, y0 + upper < f.h + 40 else { continue }
+            var strip = ctx
+            strip.clip(to: Path(CGRect(x: -20, y: y0 + upper - 30, width: f.w + 40, height: gap + 60)))
+            strip.addFilter(.blur(radius: 10))
+            strip.drawLayer { l in
+                l.fill(Path(CGRect(x: -20, y: y0 + upper + 8, width: f.w + 40, height: max(4, gap - 4))), with: .color(Pal.ice.opacity(0.35)))
+            }
+            for i in 0..<40 {
+                let age = (f.t - 2.85 - 0.3 * Ease.rnd(i + 40 * n, 981))
+                guard age > 0 else { continue }
+                let x: Double = Ease.rnd(i + 40 * n, 982) * f.w
+                let y: Double = y0 + upper + 14 + (40 + 80 * Ease.rnd(i + 40 * n, 983)) * age
+                let r: Double = 1 + 1.5 * Ease.rnd(i + 40 * n, 984)
+                halo.disc(x, y, r + 0.6, 0.25)
+                dots.disc(x, y, r, 0.7)
+            }
         }
+        halo.fill(&ctx, Pal.night)
+        dots.fill(&ctx, Pal.ice)
     }
 
     static func backLobes(_ ctx: inout GraphicsContext, _ f: AvalancheFrame, front: Double) {
@@ -155,38 +242,29 @@ enum AvalancheFX {
         }
     }
 
-    private static func shadedLobe(_ ctx: inout GraphicsContext, _ c: CGPoint, _ r: Double, rimLower: Bool) {
-        let p = Shapes.circle(c, r)
-        ctx.fill(p, with: .color(Pal.snowLit))
-        var m = ctx
-        m.blendMode = .multiply
-        m.fill(p, with: .radialGradient(Gradient(colors: [Pal.shadowSnow.opacity(0.45), Pal.shadowSnow.opacity(0)]),
-                                        center: CGPoint(x: c.x, y: Double(c.y) + 0.55 * r), startRadius: 0, endRadius: 0.95 * r))
-        let hc = CGPoint(x: Double(c.x) - 0.3 * r, y: Double(c.y) - 0.35 * r)
-        ctx.fill(p, with: .radialGradient(Gradient(colors: [Pal.ice.opacity(0.8), Pal.ice.opacity(0)]), center: hc, startRadius: 0, endRadius: 0.6 * r))
-        var rim = Path()
-        rim.addArc(center: c, radius: r, startAngle: .degrees(rimLower ? 10 : 190), endAngle: .degrees(rimLower ? 170 : 350), clockwise: false)
-        ctx.stroke(rim, with: .color(Pal.night.opacity(0.2)), lineWidth: 1.5)
-    }
-
     static func sheenAndGlints(_ ctx: inout GraphicsContext, _ f: AvalancheFrame) {
         let t = f.t
+        // Soft 420 pt sheen, peak α 0.12, on-screen from 2.05 s; the caller clips it to the snow body.
         let q = Ease.inOutCubic(Ease.seg(t, 2.0, 2.8))
-        if !f.still, q > 0, q < 1 {
+        let fade = Ease.seg(t, 2.0, 2.1) * (1 - Ease.seg(t, 2.7, 2.8))
+        if !f.still, fade > 0 {
             var s = ctx
             s.blendMode = .plusLighter
-            s.translateBy(x: Ease.lerp(-200, f.w + 200, q), y: f.h / 2)
+            s.opacity = fade
+            s.translateBy(x: Ease.lerp(120, f.w + 40, q), y: f.h / 2)
             s.rotate(by: .degrees(20))
-            s.fill(Path(CGRect(x: -130, y: -f.h, width: 260, height: 2 * f.h)), with: .linearGradient(
-                Gradient(colors: [Pal.ice.opacity(0), Pal.ice.opacity(0.18), Pal.ice.opacity(0)]), startPoint: CGPoint(x: -130, y: 0), endPoint: CGPoint(x: 130, y: 0)))
+            s.fill(Path(CGRect(x: -210, y: -f.h, width: 420, height: 2 * f.h)), with: .linearGradient(
+                Gradient(stops: [.init(color: Pal.ice.opacity(0), location: 0), .init(color: Pal.ice.opacity(0.12), location: 0.5), .init(color: Pal.ice.opacity(0), location: 1)]),
+                startPoint: CGPoint(x: -210, y: 0), endPoint: CGPoint(x: 210, y: 0)))
         }
         var cold = Path(), warm = Path()
         for i in 0..<40 {
             let ft = 1.5 + 1.3 * Ease.rnd(i, 881)
-            let q = f.still ? (i % 4 == 0 ? 0.5 : 0) : (t - ft) / 0.15
+            let life = 0.15
+            let q = f.still ? (i % 4 == 0 ? 0.5 : 0) : (t - ft) / life
             guard q > 0, q < 1 else { continue }
-            let s: Double = sin(Double.pi * q) * (4 + 3 * Ease.rnd(i, 882))
-            let c = CGPoint(x: Ease.rnd(i, 883) * f.w, y: 0.08 * f.h + Ease.rnd(i, 884) * 0.88 * f.h)
+            let s: Double = sin(Double.pi * q) * (6 + 4 * Ease.rnd(i, 882))
+            let c = CGPoint(x: Ease.rnd(i, 883) * f.w, y: (f.still ? 0.4 : 0.08) * f.h + Ease.rnd(i, 884) * (f.still ? 0.56 : 0.88) * f.h)
             if Ease.rnd(i, 885) < 0.3 { Shapes.sparkle(&warm, c, s * 1.4, 0) } else { Shapes.sparkle(&cold, c, s * 1.4, 0) }
         }
         ctx.stroke(cold, with: .color(Pal.steel.opacity(0.3)), lineWidth: 1)

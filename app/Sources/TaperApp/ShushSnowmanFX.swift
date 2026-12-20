@@ -8,7 +8,7 @@ enum SnowmanFX {
         let r = 0.28 * (w * w + h * h).squareRoot()
         for c in [CGPoint(x: 0, y: 0), CGPoint(x: w, y: 0), CGPoint(x: 0, y: h), CGPoint(x: w, y: h)] {
             ctx.fill(Path(CGRect(x: Double(c.x) - r, y: Double(c.y) - r, width: 2 * r, height: 2 * r)),
-                     with: .radialGradient(Gradient(colors: [Color(hex: 0xDCEFFF).opacity(0.45 * alpha), Color(hex: 0xDCEFFF).opacity(0)]),
+                     with: .radialGradient(Gradient(colors: [Color(hex: 0xDCEFFF).opacity(0.32 * alpha), Color(hex: 0xDCEFFF).opacity(0)]),
                                            center: c, startRadius: 0, endRadius: r))
         }
     }
@@ -109,7 +109,7 @@ enum SnowmanFX {
         var puffs = DotBatch(peak: 0.7)
         for i in 0..<90 {
             let spawn = 1.20 + 0.35 * Ease.rnd(i, 601)
-            let life = 0.7 + 0.3 * Ease.rnd(i, 602)
+            let life = min(0.7 + 0.3 * Ease.rnd(i, 602), 1.90 - spawn) // last puff dead by 1.90
             let q = (t - spawn) / life
             guard q > 0, q < 1 else { continue }
             let tau = t - spawn
@@ -121,7 +121,7 @@ enum SnowmanFX {
             x += 12 * sin(y * 0.012 + t * 1.1) * q
             y += 12 * cos(x * 0.012 - t * 1.1) * q
             let s: Double = 1.5 + 5.5 * Ease.outQuint(q)
-            let al: Double = q < 0.15 ? 0.7 * q / 0.15 : 0.7 * (1 - (q - 0.15) / 0.85)
+            let al: Double = q < 0.15 ? 0.7 * q / 0.15 : 0.7 * max(0, 1 - (q - 0.15) / 0.70)
             puffs.soft(x, y, s, al)
         }
         puffs.fill(&ctx, Pal.frost)

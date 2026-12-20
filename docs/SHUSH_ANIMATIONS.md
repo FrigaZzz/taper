@@ -346,3 +346,75 @@ Target contrast: interior versus surface ≥ 3:1. The plate sits 0.12h below and
 - **3.1:** Three slabs are sliding at visibly different offsets. Desktop shows at the top. A powder curtain trails the top slab.
 - **3.5:** Only the top slab's tail and the curtain remain.
 - **3.8:** Fully transparent.
+
+---
+
+## Review round 1
+
+Reviewed from the light and dark contact sheets at t = 0.15 … 3.8. Notes are in priority order. Numbers refer to 1512×982 pt.
+
+### Snow globe: CHANGES (minor)
+
+The staging, the swirl at 0.9 and 1.4, the solidify at 2.6 and the exit at 3.5 all land. Three things remain: the impact has no punch, the plinth reads as a flat ribbon, and the melt eats the ellipsis.
+
+1. **The eruption is late and soft.** At 0.15 every flake is still sitting in the bed.
+   - Start the launch at **t = 0.02**, with per-flake delay 0–0.05 s (hash).
+   - Raise v0 to **650–1,300 pt/s** and keep drag at k = 3.4/s.
+   - Target at t = 0.15: ≥ 60% of flakes are more than 0.45R above the bed, forming a fan-shaped plume (±55°).
+   - Collapse the bed height 0.20R → 0.05R by 0.12 s (outExpo), not 0.25 s.
+2. **The slap does not read.** Make the impact visible:
+   - Impact squash about the plinth base: scaleX 1.06 / scaleY 0.94 at 0.00–0.05, recovering with spring(response 0.3, damping 0.45).
+   - Translational shake A 16 → **26 pt**, τ 0.16 → 0.20.
+   - Rotation wobble ±5° → **±8°**.
+   - Glass flash: rim stroke α 0.45 → 0.95 → 0.45 over 0–0.15, and the specular crescent shifts +10 pt against the shake direction, lagging 40 ms (secondary motion).
+3. **The plinth reads as a red banner.** Give it volume:
+   - Add a **top face**: an ellipse 0.86D × 0.10D, lighter `#E0485C` → `holly`, whose back edge sits behind the sphere.
+   - Make the front-face top edge follow that ellipse's front arc. It must be convex toward the viewer, not concave as now.
+   - Add a 2 pt `#FFD98A` specular line on the gold band at the front-centre.
+   - Add a darker `cranberry` α 0.6 band on the bottom 25% of the front face.
+4. **Collar.** Add a 0.06D-tall dark ring (`night` α 0.7 with a `frost` α 0.3 top rim) where the sphere meets the plinth. Today the glass just intersects the red shape.
+5. **The melt eats the ellipsis.** At 3.1 the "…" reads as ",..". Exclude the ellipsis glyph from drip anchors, and let its dots only drop 10 pt and fade.
+6. **Interior depth.** The far-plane flakes at 0.5 and 0.9 are too sparse to see. Raise the far plane's α to 0.55 and its count 180 → 240, and give it a 0.5× parallax offset against the shake.
+
+### Snowman: CHANGES (minor)
+
+This is the strongest of the three. The character appeal, the wink at 2.6 and the duck at 3.5 are on target. Fix the exit artefact and the layout collision.
+
+1. **Bug: the plate text distorts on exit (3.1).** It reads "Merry Chr**j**stmas · Google Chrome m**y**ted": the per-glyph blur and offset is being applied to the subtitle. The plate must exit as **one rigid unit**: α 1 → 0, y +10 pt, 0.22 s, inQuint, no blur and no per-glyph offsets. Only the hero glyphs disperse.
+2. **The hero collides with the snowman (2.0, 2.6).** The trailing "…" touches the breath plume and the hat brim. Add a layout constraint: the hero's right edge ≤ snowmanX − 1.6·headR − 48 pt. Resolve it by shifting the hero centre left, to a minimum of 0.30w, and only then scale the font down, to a minimum of 0.11·w.
+3. **The rest pose is wrong.** At 0.5 and 0.9 the camera-side arm is raised above the shoulder, so it reads as waving before the shush.
+   - Rest pose is **shoulder −25° below horizontal, elbow +15°**, for both arms.
+   - Only the wave beat (2.55+) lifts above horizontal.
+   - During the pop-up, the arms trail the body by 80 ms and flop down with spring(response 0.4, damping 0.45). That is follow-through, not a pose.
+4. **The breath plume lingers.** It is still dense at 2.0. Cap the plume lifetime so the last particle is dead by **1.90**, and taper α-over-life to 0 by 85% of life.
+5. **The hero exit direction.** At 3.1 the glyphs blur in place. Per spec they must travel: x **−110 pt** (away from him, leftward), y −30 pt, rotation ±6° (hash), with the 30 ms stagger running right→left. The glyph nearest his mouth goes first, as if he blew them away.
+6. **Scale.** The snowman measures about 0.48h above the drift. The target is H_s = 0.62h. Grow all radii by ×1.25 and keep the base buried 0.10·H_s into the drift.
+7. **The scrim on light backgrounds.** The spotlight centre is visibly darker than the corners, which reads as a smudge over light UI. Drop the r = 0 stop α 0.52 → **0.44**, and centre the scrim on the hero (it currently looks screen-centred).
+
+### Avalanche: CHANGES (major)
+
+The crack (0.15, 0.5), the carved type (2.0) and the plate all work. The front and the slide-off still break the illusion.
+
+1. **The front reads as glossy bubbles (0.9).** The thin curved rim strokes inside each lobe are spec highlights on glass. Remove them entirely.
+   - **Merge the lobes into one silhouette**: union all lobes into a single path. Shade that path with one vertical gradient spanning front − 220 pt → front: `snowLit` → `#C9D8EE` → `shadowSnow` α 0.9 at the lip.
+   - Per-lobe highlight: a soft radial only, `ice` α **0.30**, r = 0.55r, offset (−0.3r, −0.35r). No hard edge, no stroke.
+2. **Make it cauliflower, not a bead row.**
+   - Add 26 sub-lobes (r 22–48 pt) along the upper contour of the main lobes, and 14 lead lobes (r 50–90) that protrude 30–80 pt ahead of the mean front.
+   - Front y per lobe varies by ±40 pt (hash), so the front edge is ragged, not a straight line.
+   - Churn: a lobe's radius breathes ×(1 ± 0.10), but its centre also rolls *forward-and-down*: the circular path of 16 pt plus a 22 pt/s downward slip that is reset by hash. This makes it boil.
+3. **Powder must veil the lip.** Draw the powder puffs **after** the lobes, centred on the lip at y = front − 20 … front + 140, α 0.55, blur 14 (band layer). At least 50% of the lobes' lower edges must be softened by powder. Today the puffs sit behind the lobes and are invisible.
+4. **Chunks read as sugar cubes.** The 1 pt blue outline makes them geometric.
+   - Drop the outline. Use irregular blobs (4–6 point quads with randomised radii 0.7–1.0) in two tones.
+   - Add motion streaking: stretch along velocity by length = |v| × 0.018 s (capped at 3× size).
+5. **The slab gaps are heavy black bands (3.1)** on the dark desktop. Each gap is 30–40 pt of raw desktop with flat, unlit edges. Fix:
+   - Cap the slab separation: delays 0 / 25 / 50 ms (not 0 / 40 / 80), so the gaps stay ≤ **14 pt** for the first 0.25 s.
+   - Give each slab edge thickness: the **top lip** is a 6 pt `snowLit` band with a 1.5 pt `ice` highlight. The **underside** is an 18 pt gradient `shadowSnow` → `steel` α 0.8, so the slab looks like a thick block.
+   - Fill each gap with 40 falling powder particles (2–5 pt, α 0.7) plus a 10 pt blur puff strip `ice` α 0.35. A gap must read as snow crumbling, not as a hole.
+   - Open the crack as a dark hairline first (2 pt `steel`, 2.70–2.85), then widen.
+6. **The sheen at 2.6 reads as a lens glitch.** It is a hard bright wedge at the right edge.
+   - Make it a soft band: 260 → **420 pt** wide, peak α 0.18 → **0.12**, and gradient stops 0 / 0.5 / 1 with no hard edge. Clip it to the snow body.
+   - Start it so its centre is on-screen by 2.05. It currently crosses mostly off-screen.
+7. **The settled surface is too flat (1.4–2.6).** The grain is invisible at 100%.
+   - Grain: raise the `midSnow` dots to α 0.5 and size 1.5–2.5 pt. Add 6 large, low-contrast drift undulations: horizontal sine bands of `shadowSnow` α 0.06, 80–140 pt tall, wavelength 600–900 pt. This gives the snowfield form.
+   - Add a 24 pt `shadowSnow` α 0.25 → 0 ambient-occlusion band along the top edge of the screen, so the bank has a top on dark backgrounds.
+8. **The ledge at 0.15 and 0.5 is beads.** The cornice band uses the same bubble lobes as the front. Apply notes 1–2 at scale ×0.4, and add a 3 pt overhang lip with a `steel` α 0.5 underside.

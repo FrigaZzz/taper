@@ -46,11 +46,12 @@ private struct GlobeFrame {
 
     // MARK: Timeline helpers
 
-    var shake: CGSize { still ? .zero : Ease.shake(t, from: 0, amp: 16, tau: 0.16, seed: 11) }
+    var shake: CGSize { shakeAt(t) }
+    func shakeAt(_ x: Double) -> CGSize { still ? .zero : Ease.shake(x, from: 0, amp: 26, tau: 0.20, seed: 11) }
     /// Interior slosh relative to the glass: same shake, 60 ms late, 1.5×.
     var slosh: CGSize {
         if still { return .zero }
-        let late = Ease.shake(t - 0.06, from: 0, amp: 16, tau: 0.16, seed: 11)
+        let late = shakeAt(t - 0.06)
         return CGSize(width: 1.5 * late.width - shake.width, height: 1.5 * late.height - shake.height)
     }
     func solidify(_ i: Int) -> Double { still ? 1 : Ease.outExpo((t - 1.95 - 0.06 * Double(i)) / 0.28) }
@@ -67,9 +68,11 @@ private struct GlobeFrame {
         let sy0 = still ? 1 : 0.72 + 0.28 * Ease.spring(t + 0.04, response: 0.42, damping: 0.58)
         let squash = Ease.backIn(Ease.seg(t, 3.30, 3.38)) * (1 - Ease.seg(t, 3.38, 3.50))
         let shrink = Ease.inOutCubic(Ease.seg(t, 3.36, 3.70))
-        let sx: Double = sx0 * (1 + 0.03 * squash) * (1 - 0.14 * shrink)
-        let sy: Double = sy0 * (1 - 0.04 * squash) * (1 - 0.14 * shrink)
-        let tilt: Double = still ? 0 : 5 * Ease.wobble(t, response: 0.5, damping: 0.35)
+        // Slap impact squash about the plinth base: 1.06 / 0.94 at 0–0.05 s, spring recovery.
+        let impact: Double = still ? 0 : (t < 0.05 ? Ease.seg(t, 0, 0.05) : 1 - Ease.spring(t - 0.05, response: 0.3, damping: 0.45))
+        let sx: Double = sx0 * (1 + 0.03 * squash) * (1 - 0.14 * shrink) * (1 + 0.06 * impact)
+        let sy: Double = sy0 * (1 - 0.04 * squash) * (1 - 0.14 * shrink) * (1 - 0.06 * impact)
+        let tilt: Double = still ? 0 : 8 * Ease.wobble(t, response: 0.5, damping: 0.35)
         let alpha: Double = (still ? 1 : Ease.seg(t, 0, 0.12)) * (1 - shrink)
         guard alpha > 0.005 else { return }
 
@@ -89,10 +92,13 @@ private struct GlobeFrame {
 
     private func drawGlobe(_ ctx: inout GraphicsContext) {
         let sphere = Shapes.circle(c, R)
-        // Contact shadow + plinth body first (the glass sits in it).
+        // Contact shadow + plinth top face first (its back edge sits behind the glass).
         ctx.fill(Path(ellipseIn: CGRect(x: Double(c.x) - 0.55 * D, y: plinthBase - 0.035 * D, width: 1.1 * D, height: 0.08 * D)),
                  with: .radialGradient(Gradient(colors: [.black.opacity(0.35), .black.opacity(0)]),
                                        center: CGPoint(x: c.x, y: plinthBase + 0.005 * D), startRadius: 0, endRadius: 0.55 * D))
+        let topFace = Path(ellipseIn: CGRect(x: Double(c.x) - 0.43 * D, y: plinthTop - 0.05 * D, width: 0.86 * D, height: 0.10 * D))
+        ctx.fill(topFace, with: .linearGradient(Gradient(colors: [Color(hex: 0xE0485C), Pal.holly]),
+                                                startPoint: CGPoint(x: 0, y: plinthTop - 0.05 * D), endPoint: CGPoint(x: 0, y: plinthTop + 0.05 * D)))
 
         // Interior: dark navy glass so white snow always has a dark ground.
         var inner = ctx
@@ -120,9 +126,10 @@ private struct GlobeFrame {
                                                center: c, startRadius: 0, endRadius: R))
         var spec = ctx
         spec.blendMode = .plusLighter
-        let drift: Double = 6 * Ease.seg(t, 2.2, 2.95)
+        let lag = shakeAt(t - 0.04)
+        let drift: Double = 6 * Ease.seg(t, 2.2, 2.95) - lag.width * 10 / 26
         var cres = spec
-        cres.translateBy(x: Double(c.x) - 0.38 * R + drift, y: Double(c.y) - 0.52 * R)
+        cres.translateBy(x: Double(c.x) - 0.38 * R + drift, y: Double(c.y) - 0.52 * R - lag.height * 10 / 26)
         cres.rotate(by: .degrees(-32))
         let er = CGRect(x: -0.275 * R, y: -0.1 * R, width: 0.55 * R, height: 0.2 * R)
         cres.fill(Path(ellipseIn: er), with: .linearGradient(Gradient(colors: [Pal.ice.opacity(0.6), Pal.ice.opacity(0)]),
@@ -132,13 +139,21 @@ private struct GlobeFrame {
         small.rotate(by: .degrees(-50))
         small.fill(Path(ellipseIn: CGRect(x: -0.06 * R, y: -0.02 * R, width: 0.12 * R, height: 0.04 * R)), with: .color(Pal.ice.opacity(0.5)))
         ctx.stroke(Shapes.circle(c, R + 1.5), with: .color(Pal.night.opacity(0.4)), lineWidth: 1.5)
-        ctx.stroke(sphere, with: .color(Pal.ice.opacity(0.45)), lineWidth: 2.5)
+        let flash: Double = still ? 0 : 0.5 * sin(Double.pi * Ease.seg(t, 0, 0.15))
+        ctx.stroke(sphere, with: .color(Pal.ice.opacity(0.45 + flash)), lineWidth: 2.5)
+        // Collar where the glass meets the plinth.
+        let collar = CGRect(x: Double(c.x) - 0.44 * R, y: plinthTop - 0.045 * D, width: 0.88 * R, height: 0.06 * D)
+        ctx.stroke(Path(ellipseIn: collar.insetBy(dx: 0.011 * D, dy: 0.011 * D)), with: .color(Pal.night.opacity(0.7)), lineWidth: 0.022 * D)
+        var collarRim = Path()
+        collarRim.addArc(center: .zero, radius: 1, startAngle: .degrees(190), endAngle: .degrees(350), clockwise: false)
+        ctx.stroke(collarRim.applying(CGAffineTransform(a: collar.width / 2, b: 0, c: 0, d: collar.height / 2, tx: collar.midX, ty: collar.midY)),
+                   with: .color(Pal.frost.opacity(0.3)), lineWidth: 1.5)
 
         drawPlinth(&ctx)
         let enter = ToastPlate.entrance(t, start: 1.75)
         let out = Ease.inQuint(Ease.seg(t, 3.20, 3.45))
         let pa = still ? 1 : enter.alpha * (1 - out)
-        ToastPlate.draw(&ctx, center: CGPoint(x: Double(c.x), y: plinthTop + 0.08 * D + (still ? 0 : enter.dy + 10 * out)),
+        ToastPlate.draw(&ctx, center: CGPoint(x: Double(c.x), y: plinthTop + 0.105 * D + (still ? 0 : enter.dy + 10 * out)),
                         screenWidth: w, appName: appName, alpha: pa, tracking: still ? 0.01 : enter.tracking)
     }
 
@@ -146,19 +161,26 @@ private struct GlobeFrame {
         let top = plinthTop, bot = plinthBase, cx = Double(c.x)
         var p = Path()
         p.move(to: CGPoint(x: cx - 0.43 * D, y: top))
-        p.addQuadCurve(to: CGPoint(x: cx + 0.43 * D, y: top), control: CGPoint(x: cx, y: top + 0.05 * D))
+        p.addQuadCurve(to: CGPoint(x: cx + 0.43 * D, y: top), control: CGPoint(x: cx, y: top + 0.10 * D))
         p.addLine(to: CGPoint(x: cx + 0.49 * D, y: bot))
         p.addQuadCurve(to: CGPoint(x: cx - 0.49 * D, y: bot), control: CGPoint(x: cx, y: bot + 0.04 * D))
         p.closeSubpath()
         ctx.fill(p, with: .linearGradient(Gradient(colors: [Pal.holly, Pal.cranberry]), startPoint: CGPoint(x: cx, y: top), endPoint: CGPoint(x: cx, y: bot)))
         ctx.fill(p, with: .linearGradient(Gradient(colors: [.white.opacity(0.10), .clear, .black.opacity(0.18)]),
                                           startPoint: CGPoint(x: cx - 0.49 * D, y: 0), endPoint: CGPoint(x: cx + 0.49 * D, y: 0)))
+        var dark = ctx
+        dark.clip(to: p)
+        dark.fill(Path(CGRect(x: cx - 0.5 * D, y: bot - 0.25 * (bot - top), width: D, height: 0.1 * D)), with: .color(Pal.cranberry.opacity(0.6)))
         var band = Path()
         band.move(to: CGPoint(x: cx - 0.43 * D, y: top))
-        band.addQuadCurve(to: CGPoint(x: cx + 0.43 * D, y: top), control: CGPoint(x: cx, y: top + 0.05 * D))
+        band.addQuadCurve(to: CGPoint(x: cx + 0.43 * D, y: top), control: CGPoint(x: cx, y: top + 0.10 * D))
         ctx.stroke(band, with: .linearGradient(Gradient(colors: [Color(hex: 0xE8B45A), Color(hex: 0xFFD98A), Color(hex: 0xE8B45A)]),
                                                startPoint: CGPoint(x: cx - 0.43 * D, y: top), endPoint: CGPoint(x: cx + 0.43 * D, y: top)),
                    style: StrokeStyle(lineWidth: 5, lineCap: .round))
+        var glint = Path()
+        glint.move(to: CGPoint(x: cx - 0.1 * D, y: top + 0.048 * D))
+        glint.addQuadCurve(to: CGPoint(x: cx + 0.1 * D, y: top + 0.048 * D), control: CGPoint(x: cx, y: top + 0.054 * D))
+        ctx.stroke(glint, with: .color(Color(hex: 0xFFF1C9)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         var bottom = Path()
         bottom.move(to: CGPoint(x: cx + 0.49 * D, y: bot))
         bottom.addQuadCurve(to: CGPoint(x: cx - 0.49 * D, y: bot), control: CGPoint(x: cx, y: bot + 0.04 * D))
@@ -166,7 +188,7 @@ private struct GlobeFrame {
     }
 
     private func drawBed(_ ctx: inout GraphicsContext) {
-        let erupt = still ? 1 : Ease.outExpo(Ease.seg(t, 0.05, 0.30))
+        let erupt = still ? 1 : Ease.outExpo(Ease.seg(t, 0.02, 0.12))
         let bedH: Double = R * (0.20 - 0.15 * erupt + 0.07 * Ease.seg(t, 2.1, 3.4))
         let top = Double(c.y) + R - bedH
         var p = Path()
@@ -184,12 +206,12 @@ private struct GlobeFrame {
 
     /// Ballistic launch from the bed with analytic drag.
     private func launch(_ i: Int, salt: Int, at time: Double) -> (p: CGPoint, alive: Bool) {
-        let tl = 0.04 + 0.22 * pow(Ease.rnd(i, salt + 1), 2)
+        let tl = 0.02 + 0.05 * Ease.rnd(i, salt + 1)
         let tau = time - tl
         let side = Ease.rnd(i, salt + 2) * 2 - 1
         let x0 = Double(c.x) + side * 0.55 * R, y0 = Double(c.y) + 0.86 * R
         let a: Double = -Double.pi / 2 + side * 0.55 + (Ease.rnd(i, salt + 3) - 0.5) * 1.0
-        let v0: Double = 520 + 700 * Ease.rnd(i, salt + 4), k = 2.6
+        let v0: Double = 1500 + 800 * Ease.rnd(i, salt + 4), k = 3.4
         let d: Double = tau > 0 ? v0 / k * (1 - exp(-k * tau)) : 0
         return (CGPoint(x: x0 + cos(a) * d, y: y0 + sin(a) * d), tau > 0)
     }
@@ -304,7 +326,7 @@ private struct GlobeFrame {
             guard q > 0, q < 1 else { continue }
             let s: Double = q < 0.5 ? Ease.outBack(q * 2) : Ease.outBack((1 - q) * 2)
             let tg = target(Int(Ease.rnd(i, 52) * 9000))
-            Shapes.sparkle(&glints, tg, (10 + 8 * Ease.rnd(i, 53)) * s / 2, Double.pi / 4 * q)
+            Shapes.sparkle(&glints, tg, (10 + 8 * Ease.rnd(i, 53)) * s, Double.pi / 4 * q)
         }
         var gl = ctx
         gl.blendMode = .plusLighter
@@ -312,13 +334,13 @@ private struct GlobeFrame {
     }
 
     private func drawFarFlakes(_ ctx: inout GraphicsContext) {
-        var far = DotBatch(peak: 0.5)
-        for i in 0..<180 {
+        var far = DotBatch(peak: 0.55)
+        for i in 0..<240 {
             guard still || launch(i, salt: 100, at: t).alive else { continue }
             var p = still ? CGPoint(x: Double(c.x) + (Ease.rnd(i, 1) * 2 - 1) * 0.8 * R, y: Double(c.y) + (Ease.rnd(i, 2) * 2 - 1) * 0.7 * R)
                           : swirl(i, at: min(t, 2.0), salt: 100, spinScale: 0.5)
             if t > 2.0, !still { p.y += 30 * (t - 2.0) }
-            far.disc(Double(p.x), Double(p.y), 0.5 + 0.5 * Ease.rnd(i, 3), 0.4)
+            far.disc(Double(p.x) - 0.5 * shake.width, Double(p.y) - 0.5 * shake.height, 0.5 + 0.5 * Ease.rnd(i, 3), 0.55)
         }
         far.fill(&ctx, Pal.frost)
     }
@@ -349,10 +371,12 @@ private struct GlobeFrame {
         goo.opacity = 1 - Ease.seg(t, 3.30, 3.47)
         goo.addFilter(.alphaThreshold(min: 0.5, color: tint))
         goo.addFilter(.blur(radius: 5))
-        let bottoms = letters.filter { Double($0.y) > baseY - 7 }
+        let ellipsisX = hero.offsets[4] - hero.widths[4] / 2
+        let bottoms = letters.filter { Double($0.y) > baseY - 7 && Double($0.x) < ellipsisX }
         goo.drawLayer { l in
             let erode = 1 - 0.62 * Ease.seg(t, 3.08, 3.45)
-            for i in hero.glyphs.indices { hero.place(&l, i, wc, GlyphPose(dy: fall, alpha: erode), .color(.white)) }
+            for i in 0..<4 { hero.place(&l, i, wc, GlyphPose(dy: fall, alpha: erode), .color(.white)) }
+            hero.place(&l, 4, wc, GlyphPose(dy: 10 * meltP, alpha: erode * (1 - 0.6 * meltP)), .color(.white))
             guard !bottoms.isEmpty else { return }
             for j in 0..<22 {
                 let a = bottoms[Int(Ease.rnd(j, 61) * Double(bottoms.count)) % bottoms.count]

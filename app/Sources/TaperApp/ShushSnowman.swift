@@ -30,9 +30,9 @@ private struct SnowmanFrame {
         w = Double(size.width); h = Double(size.height)
         k = h / 982
         hs = 0.62 * h
-        rig = SnowmanRig(height: hs, k: k)
+        rig = SnowmanRig(height: 1.25 * hs, k: 1.25 * k)
         anchorX = 0.70 * w
-        baseY = h - 34 * k
+        baseY = h - 90 * k + 0.10 * hs
         heroC = CGPoint(x: 0.36 * w, y: 0.40 * h)
     }
 
@@ -46,9 +46,9 @@ private struct SnowmanFrame {
     /// Vertical offset of the whole snowman (+ = down) from its rest pose.
     func bodyY(_ x: Double) -> Double {
         if still { return 0 }
-        let hidden = hs + 80 * k
+        let hidden = 1.25 * hs + 80 * k
         let peek = (h - driftH(min(x, 0.30)) - 40 * k) - (baseY + rig.pompomTop)
-        let duck = (hs + 40 * k) * pow(Ease.seg(x, 3.25, 3.55), 2)
+        let duck = (1.25 * hs + 40 * k) * pow(Ease.seg(x, 3.25, 3.55), 2)
         if x < 0.30 { return Ease.lerp(hidden, peek, Ease.outBack(Ease.seg(x, 0.11, 0.22))) + duck }
         return peek * (1 - Ease.spring(x - 0.30, response: 0.55, damping: 0.68)) + duck
     }
@@ -97,18 +97,24 @@ private struct SnowmanFrame {
         p.browKnow = Ease.seg(t, 1.15, 1.30) * (1 - release)
         p.wink = Ease.seg(t, 2.54, 2.58) * (1 - Ease.seg(t, 2.76, 2.80))
         let (ss, se, sw) = rig.shushAngles(tilt: -6)
-        var s = Ease.lerp(160 + 10 * wind, ss, sh)
-        var e = Ease.lerp(-30, se, el)
+        // Rest: shoulder 25° below horizontal, elbow +15°. Pop-up follow-through: arms trail the body by
+        // 80 ms (drag down while rising) and flop with spring(0.4, 0.45) when it lands.
+        let drag: Double = min(35, max(0, -velocity(t - 0.08) / 50))
+        let flop: Double = 14 * Ease.wobble(t - 0.62, response: 0.4, damping: 0.45)
+        let restS: Double = 155 - drag + flop
+        var s = Ease.lerp(restS + 10 * wind, ss, sh)
+        var e = Ease.lerp(15, se, el)
         var wr = Ease.lerp(0, sw, el)
         // Wave: shoulder sine with the elbow phase-lagged 0.07 s at 1.4× amplitude.
         let tau = t - 2.59
         let ws: Double = 212 + 24 * sin(2 * Double.pi * 2.4 * tau)
         let we: Double = 38 + 1.4 * 24 * sin(2 * Double.pi * 2.4 * (tau - 0.07))
-        s = Ease.lerp(Ease.lerp(s, ws, drop), 160, rest)
-        e = Ease.lerp(Ease.lerp(e, we, drop), -30, rest)
+        s = Ease.lerp(Ease.lerp(s, ws, drop), 155, rest)
+        e = Ease.lerp(Ease.lerp(e, we, drop), 15, rest)
         wr = Ease.lerp(Ease.lerp(wr, -10, drop), 0, rest)
         p.shoulder = s; p.elbow = e; p.wrist = wr
-        p.rShoulder = -28 + 4 * sin(2 * Double.pi * 0.7 * t)
+        p.rShoulder = 25 + drag - flop + 3 * sin(2 * Double.pi * 0.7 * t)
+        p.rElbow = -15
         return p
     }
 
@@ -121,8 +127,23 @@ private struct SnowmanFrame {
 
     // MARK: Draw
 
+    /// Hero layout constraint: right edge ≤ snowmanX − 1.6·headR − 48 pt. Shift left (min 0.30w), then shrink (min 0.11w).
+    func heroLayout(_ ctx: GraphicsContext) -> (HeroWord, CGPoint) {
+        // snowmanX is his head at the shush pose: 4° lean + carrot reach put it ~120 pt left of the anchor.
+        let limit = anchorX - 120 * k - 1.6 * rig.rh - 48 * k
+        var hero = HeroWord(ctx, size: Stage.heroSize(w))
+        var x = min(Double(heroC.x), limit - hero.width / 2)
+        if x < 0.30 * w {
+            x = 0.30 * w
+            let fs = max(0.11 * w, hero.size * 2 * (limit - x) / hero.width)
+            hero = HeroWord(ctx, size: fs)
+        }
+        return (hero, CGPoint(x: x, y: heroC.y))
+    }
+
     func draw(_ ctx: inout GraphicsContext) {
-        Stage.scrim(&ctx, size, center: heroC, alpha: ambient)
+        let (hero, hc) = heroLayout(ctx)
+        Stage.scrim(&ctx, size, center: hc, alpha: ambient, core: 0.44)
         SnowmanFX.cornerTints(&ctx, size, alpha: ambient)
         SnowmanFX.snowfall(&ctx, size, t: t, alpha: ambient, still: still, far: true)
 
@@ -139,8 +160,8 @@ private struct SnowmanFrame {
         drawPuffs(&ctx)
         let mouth = mouthPoint(p, origin: origin)
         if !still { SnowmanFX.breath(&ctx, t: t, mouth: mouth) }
-        drawWord(&ctx, mouth: mouth)
         SnowmanFX.snowfall(&ctx, size, t: t, alpha: ambient, still: still, far: false)
+        drawWord(&ctx, hero: hero, center: hc, mouth: mouth)
         SnowmanFX.crystals(&ctx, size, trim: crystalTrim, k: k)
     }
 
@@ -199,10 +220,9 @@ private struct SnowmanFrame {
 
     // MARK: Word: breathed out of the mouth, blown back toward him at the end.
 
-    private func drawWord(_ ctx: inout GraphicsContext, mouth: CGPoint) {
-        let hero = HeroWord(ctx, size: Stage.heroSize(w))
+    private func drawWord(_ ctx: inout GraphicsContext, hero: HeroWord, center hc: CGPoint, mouth: CGPoint) {
         let float: Double = still ? 0 : 3 * sin(2 * Double.pi * 0.5 * (t - 1.85)) * Ease.seg(t, 1.85, 2.1)
-        let c = CGPoint(x: heroC.x, y: Double(heroC.y) + float)
+        let c = CGPoint(x: hc.x, y: Double(hc.y) + float)
         let pulse: Double = still ? 0 : max(0, Ease.wobble(t - 1.82, response: 0.3, damping: 0.5))
         hero.draw(&ctx, at: c, glow: 0.55 + 0.35 * pulse) { i in
             if still { return GlyphPose() }
@@ -213,13 +233,16 @@ private struct SnowmanFrame {
             let u = 1 - q
             let px: Double = u * u * Double(mouth.x) + 2 * u * q * Double(ctl.x) + q * q * fx
             let py: Double = u * u * Double(mouth.y) + 2 * u * q * Double(ctl.y) + q * q * fy
-            let out = Ease.inOutCubic(Ease.seg(t, 2.85 + 0.03 * Double(i), 3.11 + 0.03 * Double(i)))
-            return GlyphPose(dx: px - fx + 90 * k * out, dy: py - fy - 20 * k * out, scale: 0.15 + 0.85 * q,
-                             alpha: Ease.seg(t, st, st + 0.06) * (1 - out), blur: 10 * (1 - Ease.clamp(q)) + 8 * out)
+            // Blown away from him: right→left stagger, x −110, y −30, ±6° spin.
+            let os: Double = 2.85 + 0.03 * Double(4 - i)
+            let out = Ease.inOutCubic(Ease.seg(t, os, os + 0.26))
+            let spin: Double = (Ease.rnd(i, 631) < 0.5 ? -6 : 6) * out
+            return GlyphPose(dx: px - fx - 110 * k * out, dy: py - fy - 30 * k * out, scale: 0.15 + 0.85 * q,
+                             alpha: Ease.seg(t, st, st + 0.06) * (1 - out), blur: 10 * (1 - Ease.clamp(q)) + 8 * out, rot: spin)
         }
         let enter = ToastPlate.entrance(t, start: 1.65)
-        let out = Ease.inQuint(Ease.seg(t, 2.85, 3.15))
-        ToastPlate.draw(&ctx, center: CGPoint(x: Double(heroC.x), y: Double(heroC.y) + 0.13 * h + (still ? 0 : enter.dy + 10 * out)),
+        let out = Ease.inQuint(Ease.seg(t, 2.85, 3.07)) // rigid unit: α and y only
+        ToastPlate.draw(&ctx, center: CGPoint(x: Double(c.x), y: Double(hc.y) + 0.13 * h + (still ? 0 : enter.dy + 10 * out)),
                         screenWidth: w, appName: appName, alpha: still ? 1 : enter.alpha * (1 - out), tracking: still ? 0.01 : enter.tracking)
     }
 }

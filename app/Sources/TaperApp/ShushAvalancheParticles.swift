@@ -19,27 +19,27 @@ extension AvalancheFX {
             if i % 2 == 0 { ice.disc(x, y, r, a) } else { mid.disc(x, y, r, a) }
         }
 
-        // Powder puffs ahead of the front, in one blur layer bounded to the front band.
+        // Powder veils the lip: puffs centred on front − 20 … front + 140, α 0.55, one blur(14) band layer.
         let fr = f.front(t)
         if t > 0.45, fr < h + 260 {
             var pb = m
-            pb.clip(to: Path(CGRect(x: -40, y: fr - 200, width: w + 80, height: 400)))
-            pb.addFilter(.blur(radius: 10))
+            pb.clip(to: Path(CGRect(x: -40, y: fr - 240, width: w + 80, height: 680)))
+            pb.addFilter(.blur(radius: 14))
             pb.drawLayer { l in
                 for i in 0..<36 {
-                    let s = 0.42 + 0.8 * Double(i) / 36 + 0.05 * Ease.rnd(i, 911)
-                    let q = (t - s) / 0.5
+                    let s = 0.40 + 0.8 * Double(i) / 36 + 0.05 * Ease.rnd(i, 911)
+                    let q = (t - s) / 0.6
                     guard q > 0, q < 1 else { continue }
                     let r: Double = (60 + 100 * Ease.rnd(i, 912)) * k * (1 + 0.3 * q)
-                    let c = CGPoint(x: Ease.rnd(i, 913) * w, y: fr - 30 * k + 110 * k * Ease.rnd(i, 914) * q + 0.2 * (fr - f.front(s)) * 0.2)
-                    let a: Double = 0.65 * sin(Double.pi * q)
-                    l.fill(Shapes.circle(c, r), with: .radialGradient(Gradient(colors: [Pal.ice.opacity(a), Pal.frost.opacity(a * 0.35), Pal.frost.opacity(0)]),
+                    let c = CGPoint(x: Ease.rnd(i, 913) * w, y: fr - 20 * k + 160 * k * Ease.rnd(i, 914))
+                    let a: Double = 0.55 * sin(Double.pi * q)
+                    l.fill(Shapes.circle(c, r), with: .radialGradient(Gradient(stops: [.init(color: Pal.ice.opacity(a), location: 0), .init(color: Pal.ice.opacity(a * 0.8), location: 0.45), .init(color: Pal.frost.opacity(a * 0.25), location: 0.8), .init(color: Pal.frost.opacity(0), location: 1)]),
                                                                        center: c, startRadius: 0, endRadius: r))
                 }
             }
         }
 
-        // Chunks: two-tone snowballs sprayed down/forward from the front, 0.45–1.25 s.
+        // Chunks: irregular two-tone blobs (4–6 points, radii 0.7–1.0), streaked along velocity (|v|·0.018 s, ≤ 3× size).
         var chunk = Path(), chunkLit = Path()
         for i in 0..<240 {
             let s = 0.45 + 0.8 * Double(i) / 240
@@ -48,14 +48,28 @@ extension AvalancheFX {
             let a: Double = (90 + (Ease.rnd(i, 921) - 0.5) * 70) * Double.pi / 180
             let v0: Double = 220 + 300 * Ease.rnd(i, 922)
             let x: Double = Ease.rnd(i, 923) * w + cos(a) * v0 * tau
-            let y: Double = f.front(s) + 10 * k + sin(a) * v0 * tau + 700 * tau * tau
+            let y: Double = f.front(s) + 1.05 * (f.front(t) - f.front(s)) + 20 * k + sin(a) * v0 * tau + 700 * tau * tau
             let r: Double = (2 + 6 * Ease.rnd(i, 924)) * (1 - 0.4 * tau / 0.55)
-            chunk.addEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
-            chunkLit.addEllipse(in: CGRect(x: x - r * 0.7, y: y - r * 0.7, width: r * 0.8, height: r * 0.8))
+            let vx: Double = cos(a) * v0, vy: Double = sin(a) * v0 + 1400 * tau // own velocity relative to the riding front
+            let speed = max(1, (vx * vx + vy * vy).squareRoot())
+            let ux = vx / speed, uy = vy / speed
+            let stretch: Double = 1 + min(speed * 0.018, 6 * r) / (2 * r)
+            let n = 4 + Int(Ease.rnd(i, 925) * 2.99)
+            var pts: [CGPoint] = [], lit: [CGPoint] = []
+            for v in 0..<n {
+                let va = Ease.rnd(i, 926) * 6.28 + Double(v) * 2 * Double.pi / Double(n)
+                let vr = r * (0.7 + 0.3 * Ease.rnd(i * 6 + v, 927))
+                var ox = cos(va) * vr, oy = sin(va) * vr
+                let along = ox * ux + oy * uy
+                ox += ux * along * (stretch - 1); oy += uy * along * (stretch - 1)
+                pts.append(CGPoint(x: x + ox, y: y + oy))
+                lit.append(CGPoint(x: x + ox * 0.55 - r * 0.2, y: y + oy * 0.55 - r * 0.25))
+            }
+            blob(&chunk, pts)
+            blob(&chunkLit, lit)
         }
-        m.fill(chunk, with: .color(Color(hex: 0xDCE6F5)))
+        m.fill(chunk, with: .color(Color(hex: 0xC9D6EA)))
         m.fill(chunkLit, with: .color(Pal.ice))
-        m.stroke(chunk, with: .color(Pal.steel.opacity(0.3)), lineWidth: 1)
 
         // Settle haze rising 1.25–2.2 s with curl noise.
         for i in 0..<120 {
@@ -128,5 +142,14 @@ extension AvalancheFX {
         }
         fallHalo.fill(&ctx, Pal.night)
         fall.fill(&ctx, Pal.ice)
+    }
+
+    /// Smooth closed blob through the midpoints of a polygon (quad curves, no facets).
+    private static func blob(_ p: inout Path, _ pts: [CGPoint]) {
+        func mid(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: (Double(a.x) + Double(b.x)) / 2, y: (Double(a.y) + Double(b.y)) / 2) }
+        let n = pts.count
+        p.move(to: mid(pts[n - 1], pts[0]))
+        for i in 0..<n { p.addQuadCurve(to: mid(pts[i], pts[(i + 1) % n]), control: pts[i]) }
+        p.closeSubpath()
     }
 }

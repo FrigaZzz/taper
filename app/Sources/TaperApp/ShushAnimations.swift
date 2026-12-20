@@ -205,11 +205,11 @@ enum Shapes {
 
 enum Stage {
     /// Spotlight scrim: `night` radial 0.52 → 0.34 (0.45·M) → 0.14 (0.85·M).
-    static func scrim(_ ctx: inout GraphicsContext, _ size: CGSize, center: CGPoint, alpha: Double) {
+    static func scrim(_ ctx: inout GraphicsContext, _ size: CGSize, center: CGPoint, alpha: Double, core: Double = 0.52) {
         guard alpha > 0.005 else { return }
         let m = Double(max(size.width, size.height))
         let g = Gradient(stops: [
-            .init(color: Pal.night.opacity(0.52 * alpha), location: 0),
+            .init(color: Pal.night.opacity(core * alpha), location: 0),
             .init(color: Pal.night.opacity(0.34 * alpha), location: 0.45 / 0.85),
             .init(color: Pal.night.opacity(0.14 * alpha), location: 1),
         ])
@@ -260,7 +260,7 @@ enum ToastPlate {
 // MARK: - Hero word "Shhh…" (§2.3): per-glyph resolved text, four passes
 
 struct GlyphPose {
-    var dx = 0.0, dy = 0.0, scale = 1.0, alpha = 1.0, blur = 0.0
+    var dx = 0.0, dy = 0.0, scale = 1.0, alpha = 1.0, blur = 0.0, rot = 0.0
 }
 
 struct HeroWord {
@@ -344,6 +344,7 @@ struct HeroWord {
         var g = ctx
         g.opacity *= p.alpha
         g.translateBy(x: c.x + offsets[i] + p.dx, y: c.y + p.dy + dy)
+        if p.rot != 0 { g.rotate(by: .degrees(p.rot)) }
         if p.scale != 1 { g.scaleBy(x: p.scale, y: p.scale) }
         var r = glyphs[i]
         r.shading = shading
