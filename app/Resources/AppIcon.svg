@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Taper app icon source. Apple grid: 824 tile at 100,100, r=185. Render to AppIcon_1024.png (from app/Resources):
+       "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" - -headless - -hide-scrollbars - -default-background-color=00000000 - -window-size=1024,1024 - -screenshot=AppIcon_1024.png "file://$PWD/AppIcon.svg"
+       (flags are two hyphens; written apart because XML comments cannot contain them) -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FDF9EF"/>
+      <stop offset="1" stop-color="#F1E8D3"/>
+    </linearGradient>
+    <linearGradient id="hide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B3B41"/>
+      <stop offset="1" stop-color="#202024"/>
+    </linearGradient>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+    <clipPath id="body"><ellipse cx="575" cy="520" rx="255" ry="178"/></clipPath>
+  </defs>
+
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)" filter="url(#drop)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" fill="none" stroke="#000" stroke-opacity="0.06"/>
+
+  <ellipse cx="520" cy="792" rx="300" ry="20" fill="#000" opacity="0.08"/>
+
+  <!-- far legs -->
+  <g fill="#18181B">
+    <rect x="392" y="590" width="58" height="180" rx="28"/>
+    <rect x="650" y="590" width="58" height="172" rx="28"/>
+  </g>
+  <ellipse cx="300" cy="332" rx="34" ry="46" fill="#18181B" transform="rotate(-18 300 332)"/>
+
+  <!-- body + head -->
+  <g fill="url(#hide)">
+    <ellipse cx="575" cy="520" rx="255" ry="178"/>
+    <ellipse cx="335" cy="468" rx="152" ry="138"/>
+    <path d="M818 455 q26 20 10 70 q-10 -30 -22 -40 z"/>
+  </g>
+  <path d="M255 500 C220 525 204 560 206 598" fill="none" stroke="#2A2A2F" stroke-width="66" stroke-linecap="round"/>
+  <ellipse cx="206" cy="612" rx="32" ry="20" fill="#2E2E33"/>
+  <ellipse cx="197" cy="614" rx="6" ry="4" fill="#0E0E10"/>
+  <ellipse cx="218" cy="614" rx="6" ry="4" fill="#0E0E10"/>
+
+  <!-- near ear -->
+  <ellipse cx="402" cy="330" rx="42" ry="52" fill="#2C2C31" transform="rotate(12 402 330)"/>
+  <ellipse cx="404" cy="338" rx="22" ry="30" fill="#55555C" transform="rotate(12 404 338)"/>
+
+  <!-- face -->
+  <circle cx="352" cy="455" r="17" fill="#0E0E10"/>
+  <circle cx="358" cy="449" r="5.5" fill="#FFFFFF"/>
+  <path d="M285 548 Q312 572 348 556" fill="none" stroke="#0E0E10" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- tape band wrapped round the saddle -->
+  <polygon clip-path="url(#body)" fill="#E8D7B0"
+    points="505,330 511,380 503,430 510,480 502,530 509,580 503,630 510,680 505,710 695,710 689,660 697,610 690,560 698,510 691,460 697,410 690,360 695,330"/>
+  <g clip-path="url(#body)" stroke="#CDB98F" stroke-width="3" opacity="0.6">
+    <line x1="508" y1="400" x2="694" y2="396"/>
+    <line x1="506" y1="640" x2="692" y2="644"/>
+  </g>
+
+  <!-- near legs -->
+  <g fill="#2A2A2F">
+    <rect x="455" y="600" width="66" height="190" rx="31"/>
+    <rect x="715" y="590" width="66" height="195" rx="31"/>
+  </g>
+  <g fill="#8C8C93">
+    <ellipse cx="470" cy="783" rx="10" ry="7"/><ellipse cx="488" cy="786" rx="10" ry="7"/><ellipse cx="506" cy="783" rx="10" ry="7"/>
+    <ellipse cx="730" cy="778" rx="10" ry="7"/><ellipse cx="748" cy="781" rx="10" ry="7"/><ellipse cx="766" cy="778" rx="10" ry="7"/>
+  </g>
+
+  <!-- the shh label strip -->
+  <g transform="rotate(-4 605 530)">
+    <polygon fill="#000" opacity="0.14" transform="translate(0 6)"
+      points="482,475 740,475 728,490 741,505 729,520 742,535 730,550 741,565 730,585 482,585 470,570 481,555 469,540 480,525 468,510 479,495 470,480"/>
+    <polygon fill="#F4E8CB"
+      points="482,475 740,475 728,490 741,505 729,520 742,535 730,550 741,565 730,585 482,585 470,570 481,555 469,540 480,525 468,510 479,495 470,480"/>
+    <text x="605" y="556" text-anchor="middle" font-family="Chalkboard SE, Marker Felt, Comic Sans MS, sans-serif"
+      font-weight="700" font-size="80" fill="#1C1C1F">shh…</text>
+  </g>
+</svg>

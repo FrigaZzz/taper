@@ -52,7 +52,7 @@ final class TaperAppDelegate: NSObject, NSApplicationDelegate {
         popover.animates = true
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: "Taper")
+        item.button?.image = MenuBarGlyph.image
         item.button?.target = self
         item.button?.action = #selector(togglePopover(_:))
         statusItem = item
