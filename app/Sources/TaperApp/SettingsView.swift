@@ -16,6 +16,7 @@ struct SettingsPage: View {
             GeneralPane(store: store)
             AudioPane(store: store)
             LabPane(store: store, previewShush: previewShush)
+            if DevFlags.developerMode { DeveloperPane() }
             AboutPane(store: store)
         }
         .formStyle(.grouped)
@@ -173,6 +174,24 @@ private struct LabPane: View {
                 Toggle("Fade audio as the lid closes", isOn: store.binding(\.lab.hingeToWhisperEnabled, MixerAction.setHingeToWhisperEnabled))
             }
             .disabled(!lab.enabled)
+        }
+    }
+}
+
+// MARK: - Developer (hidden unless `defaults write io.taper.dev developerMode -bool true`)
+
+@available(macOS 14.2, *)
+private struct DeveloperPane: View {
+    @AppStorage(DevFlags.mcpEnabledKey, store: DevFlags.defaults) private var mcpEnabled = false
+
+    var body: some View {
+        Pane {
+            Section {
+                Toggle("Dev MCP server", isOn: $mcpEnabled)
+            } header: { Text("Developer") } footer: {
+                Text("Lets coding agents use taper-mcp: test tones, mixing, telemetry and sensor injection. It taps apps on its own, alongside Taper. Turn it off when you're done.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

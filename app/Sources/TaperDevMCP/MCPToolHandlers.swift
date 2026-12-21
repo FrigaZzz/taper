@@ -10,19 +10,28 @@ import TaperPersistence
 @MainActor
 @available(macOS 14.2, *)
 final class TaperMCPController {
-    private let store: MixerStore
-    private let discovery: CoreAudioProcessDiscovery
-    private let hal: CoreAudioHALAdapter
+    private let hal = CoreAudioHALAdapter()
     private var toneProcesses: [Int32: Process] = [:]
-
-    init() {
-        self.hal = CoreAudioHALAdapter()
-        self.discovery = CoreAudioProcessDiscovery()
+    // Created on the first enabled tool call, never at launch: .mcp.json starts taper-mcp with every
+    // agent session, and a started store taps apps on its own, on top of a running Taper.app.
+    private var liveStore: MixerStore?
+    private var store: MixerStore {
+        if let liveStore { return liveStore }
         // Dev sessions must never mutate the user's real ~/.config/taper/config.json (tests set
         // volumes and force-enable Lab). Work on a per-session copy unless TAPER_CONFIG_PATH is set.
-        self.store = MixerStore(hal: hal, discovery: discovery, configStore: FileConfigStore(configURL: Self.sessionConfigURL()))
-        self.store.start()
+        let s = MixerStore(hal: hal, discovery: CoreAudioProcessDiscovery(), configStore: FileConfigStore(configURL: Self.sessionConfigURL()))
+        s.start()
+        liveStore = s
+        return s
     }
+
+    init() {}
+
+    static let disabledMessage = """
+        taper-mcp is disabled. Enable it in Taper ▸ Settings ▸ Developer ▸ "Dev MCP server" \
+        (reveal that section with `defaults write io.taper.dev developerMode -bool true`), \
+        or headless with `defaults write io.taper.dev devMCPEnabled -bool true`. Then retry the call.
+        """
 
     private static func sessionConfigURL() -> URL {
         if let custom = ProcessInfo.processInfo.environment["TAPER_CONFIG_PATH"], !custom.isEmpty {
@@ -41,7 +50,8 @@ final class TaperMCPController {
 
     func shutdown() {
         stopAllTones()
-        store.stop()
+        liveStore?.stop()
+        liveStore = nil
     }
 
     func toolDefinitions() -> [JSONValue] {
@@ -130,6 +140,12 @@ final class TaperMCPController {
     }
 
     func handleToolCall(name: String, args: [String: JSONValue]) async -> (isError: Bool, text: String) {
+        // Re-read every call so the Settings toggle applies live. ponytail: turning it off tears
+        // taps down on the next call, not instantly (the stdio loop blocks the main thread).
+        guard DevFlags.mcpEnabled else {
+            shutdown()
+            return (true, Self.disabledMessage)
+        }
         switch name {
         case "os_audio_diagnostics":
             store.refreshDevices()

@@ -99,6 +99,25 @@ swift build --product taper-mcp --product taper-tone-gen
 
 Registered automatically in `.mcp.json` (`./app/.build/debug/taper-mcp`, stdio newline-delimited JSON-RPC 2.0).
 
+### Enabling it (off by default)
+`.mcp.json` launches `taper-mcp` with every agent session, so it starts **disabled**: it answers
+`initialize`/`tools/list` but taps nothing, and every tool call returns an error saying how to enable it.
+The switch lives in the shared defaults domain `io.taper.dev` and is re-read on every call (no restart):
+
+```bash
+# 1. Feature flag: reveal Settings ▸ Developer in Taper.app (reopen the popover)
+defaults write io.taper.dev developerMode -bool true
+# 2. Then flip Settings ▸ Developer ▸ "Dev MCP server" on. Headless equivalent (no app needed):
+defaults write io.taper.dev devMCPEnabled -bool true
+# Turn off again (taps are torn down on the next tool call)
+defaults write io.taper.dev devMCPEnabled -bool false
+# Hide the Developer section
+defaults delete io.taper.dev developerMode
+```
+
+While enabled, `taper-mcp` runs its own MixerStore and taps apps alongside a running Taper.app, so the
+two stack. For clean measurements quit Taper.app (flip the switch with `defaults write` instead).
+
 ### Recommended Autonomous Debug Loop
 1. Call `os_audio_diagnostics` to inspect macOS version, default output device, sample rate, and permission state.
 2. Call `spawn_test_tone` (`freqHz: 440, amplitude: 0.25, durationSec: 20`) to emit audio from an independent OS PID.

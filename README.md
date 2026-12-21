@@ -63,7 +63,7 @@ TaperPersistence (config) ─┘          ▼
                                TaperDomain (pure Swift: models, reducer, policies, ports)
 ```
 
-Dev-only tools, never bundled in `Taper.app`: `taper-probe` (CLI diagnostics), `taper-tone-gen` (a test tone from a separate process) and `taper-mcp` (a local stdio MCP server so coding agents can run closed-loop audio checks).
+Dev-only tools, never bundled in `Taper.app`: `taper-probe` (CLI diagnostics), `taper-tone-gen` (a test tone from a separate process) and `taper-mcp` (a local stdio MCP server so coding agents can run closed-loop audio checks; off by default, see [AGENTS.md §4](AGENTS.md#4-autonomous-closed-loop-verification-via-taper-mcp) to enable it).
 
 More: [AGENTS.md](AGENTS.md) (module rules and invariants), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SPEC.md](docs/SPEC.md) (scope and non-goals), [docs/adr/](docs/adr/).
 
