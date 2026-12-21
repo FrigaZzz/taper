@@ -25,6 +25,13 @@ public final class MixerStore: ObservableObject {
     private var pendingSave: Task<Void, Never>?
     private var isStarted = false
     private var silentGuard = SilentTapGuard()
+    // While suspended, re-check on our own: when the set of playing apps changes (music started),
+    // or on a backoff timer (permission granted with the same app still playing).
+    // ponytail: each re-check with the permission still missing mutes the app ~1.5 s, hence the
+    // 10 s → 5 min backoff; replace with a TCC preflight if Apple ever ships a public one.
+    private var suspendedAppIDs: Set<String> = []
+    private var nextAutoRetry = Date.distantFuture
+    private var autoRetryCount = 0
 
     /// `"granted"` | `"silent_tap_suspected"` | `"unverified"` (see `SilentTapGuard`).
     public var audioCapturePermissionStatus: String { silentGuard.permissionStatus }
@@ -242,8 +249,15 @@ public final class MixerStore: ObservableObject {
                 statuses[ch.id] = tap.signalStatus()
             }
         }
+        let activeIDs = Set(state.channels.map(\.id))
         if silentGuard.evaluate(statuses) {
+            suspendedAppIDs = activeIDs
+            nextAutoRetry = Date().addingTimeInterval(min(300, 10 * pow(2, Double(autoRetryCount))))
+            autoRetryCount += 1
             syncTaps() // fail open: tear everything down so the apps are audible again
+        } else if silentGuard.isSuspended, activeIDs != suspendedAppIDs || Date() >= nextAutoRetry {
+            retryTaps()
+            return
         }
         if peaks.isEmpty && state.silentTapAlertBundleID == silentGuard.suspendedBecauseOf
             && state.channels.allSatisfy({ $0.peakLevel == 0 }) {

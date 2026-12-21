@@ -179,7 +179,7 @@ struct MixerPopoverView: View {
             Text("Taper can't hear \(store.state.channels.first { $0.id == bundleID }?.displayName ?? bundleID) yet")
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(.red)
-            Text("Taper received only silence, so it stepped aside and your apps play normally. Allow Taper under Privacy & Security → Screen & System Audio Recording (System Audio Recording Only), then press Retry.")
+            Text("Taper received only silence, so it stepped aside and your apps play normally. Allow Taper under Privacy & Security → Screen & System Audio Recording (System Audio Recording Only). Taper checks again on its own when an app starts playing, or press Retry.")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
