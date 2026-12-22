@@ -1,8 +1,8 @@
 # Taper
 
-**Per-app volume for macOS, with no audio driver to install.**
+**The per-app volume macOS never had, for your MacBook. No audio driver to install.**
 
-macOS has one volume slider for everything. Taper adds one per app, in the menu bar: turn a loud browser tab down, boost a quiet call, mute one app without touching the rest.
+macOS has one volume slider for everything, and on a MacBook every app comes out of the same built-in speakers. Taper adds a slider per app, in the menu bar: turn a loud browser tab down, boost a quiet call, mute one app without touching the rest.
 
 It uses Apple's **Core Audio Process Taps** (macOS 14.2+), so there is no virtual audio device, no kernel extension and nothing to uninstall later. Free, MIT licensed, no network access, no telemetry.
 
@@ -25,7 +25,7 @@ It uses Apple's **Core Audio Process Taps** (macOS 14.2+), so there is no virtua
 
 ## Install
 
-**Download:** grab `Taper-<version>-arm64.zip` from [Releases](https://github.com/FrigaZzz/taper/releases), unzip and move `Taper.app` to Applications. It is ad-hoc signed, not notarized, so the first time right-click it and choose **Open**.
+**Download:** grab `Taper-<version>-arm64.zip` from [Releases](https://github.com/FrigaZzz/taper/releases), unzip and move `Taper.app` to Applications. It is ad-hoc signed, not notarized, so macOS blocks the first launch: open it once, then go to System Settings → Privacy & Security and click **Open Anyway** (on macOS 14, right-click it and choose **Open**).
 
 **Or build it yourself:**
 
