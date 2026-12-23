@@ -1,10 +1,24 @@
 # Taper
 
-**The per-app volume macOS never had, for your MacBook. No audio driver to install.**
+**Per-app volume for macOS. No audio driver to install.**
 
-macOS has one volume slider for everything, and on a MacBook every app comes out of the same built-in speakers. Taper adds a slider per app, in the menu bar: turn a loud browser tab down, boost a quiet call, mute one app without touching the rest.
+Turn down your browser without turning down your call. Taper puts a volume slider for each app in the menu bar, with mute, solo, and soft-limited boost up to 150%.
 
-It uses Apple's **Core Audio Process Taps** (macOS 14.2+), so there is no virtual audio device, no kernel extension and nothing to uninstall later. Free, MIT licensed, no network access, no telemetry.
+Taper is free and open source. It uses Apple’s **Core Audio Process Taps** on macOS 14.2 or later and makes no network connections.
+
+[Download for Apple Silicon](https://github.com/FrigaZzz/taper/releases/latest) · [Installation help](#install) · [Screenshots](docs/media/taper/README.md) · [What’s new](CHANGELOG.md)
+
+![Taper demo: Control + Volume Down lowers Chrome to 65% while FaceTime stays at 100%](docs/media/taper/shortcut-demo.gif)
+
+## Use the volume keys for one app
+
+1. Open Taper from the menu bar and go to **Settings → General**.
+2. Turn on **Control + Volume for front app** and grant Taper **Accessibility** access when prompted.
+3. Bring an app that’s playing audio to the front. Hold **Control** and press **Volume Up** or **Volume Down**.
+
+The shortcut is off by default. It adjusts the front app in 5-point steps and shows its name and volume. If the app has no active audio, the shortcut leaves volume unchanged. Plain volume keys still adjust your Mac as usual.
+
+The demo shows the shortcut from the current source. If the toggle is missing in your downloaded build, [build from source](#install) to try it.
 
 ## Features
 
@@ -21,7 +35,8 @@ It uses Apple's **Core Audio Process Taps** (macOS 14.2+), so there is no virtua
 
 - macOS **14.2** or later. Apple Silicon is tested; Intel should build but is untested.
 - Xcode Command Line Tools (`xcode-select --install`) to build from source.
-- The **System Audio Recording Only** permission (System Settings → Privacy & Security → Screen & System Audio Recording). Taper asks on first use. Without it macOS hands Taper silence; Taper notices, steps aside so your apps keep playing normally, and shows a banner with a Retry button.
+- **System Audio Recording Only** for mixing (System Settings → Privacy & Security → Screen & System Audio Recording). If permission is missing, Taper leaves your apps playing normally and offers **Retry** after you grant it.
+- **Accessibility** is only needed for the optional **Control + Volume** shortcut.
 
 ## Install
 
@@ -53,7 +68,7 @@ cd app
 
 ## How it works
 
-Each app you change gets a private process tap (`CATapDescription`, `muteBehavior = .mutedWhenTapped`) and an aggregate device. A small C11 real-time kernel applies the gain, ramps, ducking envelope and soft limiter with no allocations or locks on the audio thread. At 100% the tap is torn down entirely.
+Each app Taper processes gets a private process tap (`CATapDescription`, `muteBehavior = .mutedWhenTapped`) and an aggregate device. A small C11 real-time kernel applies gain, ramps, ducking and soft limiting with no allocations or locks on the audio thread. By default, Taper tears down the tap at 100% when the app is unmuted, unducked and on the default output.
 
 ```text
 TaperApp (SwiftUI/AppKit) ─┐
