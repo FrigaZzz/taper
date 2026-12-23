@@ -38,6 +38,17 @@ public enum UnityBypassPolicy {
     }
 }
 
+public enum ForegroundVolumePolicy {
+    /// Match a currently mixable app. A browser's audio may only list its helper PIDs,
+    /// so use the parent bundle identity when the frontmost PID is not in a channel.
+    public static func channel(in state: MixerState, bundleID: String?, pid: Int32) -> AppChannelState? {
+        if let exact = state.channels.first(where: { $0.pids.contains(pid) }) { return exact }
+        guard let bundleID, !bundleID.isEmpty else { return nil }
+        let id = HelperBundleNormalizer.normalize(bundleID)
+        return state.channels.first { $0.id == id }
+    }
+}
+
 public enum AutoDuckingPolicy {
     public static func isVoiceTriggerActive(
         config: TaperConfig.DuckingConfig,

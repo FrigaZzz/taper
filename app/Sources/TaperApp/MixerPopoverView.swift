@@ -7,14 +7,16 @@ import TaperComposition
 struct MixerPopoverView: View {
     @ObservedObject var store: MixerStore
     @ObservedObject var floatingController: FloatingWindowController
+    private let volumeKeys: ForegroundVolumeKeys?
 
     @State private var showingSettings = false
     @State private var selectedID: String?
     @FocusState private var mixerFocused: Bool
 
-    init(store: MixerStore, floatingController: FloatingWindowController) {
+    init(store: MixerStore, floatingController: FloatingWindowController, volumeKeys: ForegroundVolumeKeys? = nil) {
         self.store = store
         self.floatingController = floatingController
+        self.volumeKeys = volumeKeys
     }
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -30,7 +32,7 @@ struct MixerPopoverView: View {
                 }
 
                 if showingSettings {
-                    SettingsPage(store: store) {
+                    SettingsPage(store: store, volumeKeys: volumeKeys) {
                         floatingController.showShush(style: store.state.config.lab.holidayTheme, appName: "Music")
                     }
                     .frame(height: min(560, TaperTokens.maxScrollHeight))

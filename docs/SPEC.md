@@ -24,7 +24,7 @@ Most macOS audio utilities accumulate bloat or depend on fragile virtual audio d
 
 1. **Menu Bar Popover (Primary):** Single-click menu bar icon (or global shortcut `⌥⌘V`) opens a compact `340px` floating mixer displaying Master Output, active audio apps, and a collapsible Recent/Pinned section.
 2. **Pinned Floating Mini-Window (Optional):** Detachable `264px` `NSPanel` for multi-monitor setups or live mixing with adjustable opacity and quick-mute dots.
-3. **Frontmost-App Volume HUD:** Modifier shortcut (`⌥ + Volume Up/Down`) adjusts only the active frontmost app and flashes a native glass/matte HUD.
+3. **Frontmost-App Volume HUD (optional):** `Control + Volume Up/Down` adjusts the frontmost app’s volume by 5 percentage points and shows its name and resulting volume without taking focus. Enabled in General settings with macOS Accessibility access. If the front app has no active audio channel, show feedback without changing app or system volume. Unmodified volume keys retain their macOS behavior.
 4. **Magnetic Unity Slider:** `0%–150%` range with magnetic detent at `100%` unity. `0–100%` renders in the user's macOS System Accent; `101–150%` transitions to an amber boost indicator.
 5. **Smart Process Grouping:** Resolves Chromium/Electron helper PIDs back to their parent `.app` bundle identifier so each app appears once with its real icon.
 6. **Zero-Effort Persistence:** Volume, mute, and preferred output device persist per `bundleIdentifier` in `~/.config/taper/config.json`.

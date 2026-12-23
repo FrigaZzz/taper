@@ -34,7 +34,7 @@ All values map to system tokens in **Auto** mode (respecting Light/Dark appearan
 Inspect all 6 interactive reference states in [`mockups/taper_design_board.html`](../mockups/taper_design_board.html):
 1. **Primary Menu Bar Popover** (`340px`) — Active apps, magnetic `100%` unity snap, `150%` amber boost, Mute/Solo, per-app output routing, Auto-Ducking pill.
 2. **Pinned Floating Mini-Window** (`264px`) — Slim `NSPanel` with opacity slider and quick-mute dots.
-3. **Frontmost-App Volume HUD** (`236px`) — Ephemeral overlay triggered by `⌥ + Volume`.
+3. **Frontmost-App Volume HUD** (`236px`) — Brief, non-activating overlay showing the app name and volume after `Control + Volume Up/Down` when the shortcut is enabled.
 4. **Settings, Open Control & Support** — Surface/theme switches, hotkey badges, inline `config.json` viewer, zero-nag coffee support footer.
 5. **Onboarding & Silent-Tap Guard** — First-run `System Audio Recording Only` walkthrough + recovery banner if permission is denied.
 6. **Idle State & Live Token Inspector** — `0.0%` CPU idle display when no audio taps are running.

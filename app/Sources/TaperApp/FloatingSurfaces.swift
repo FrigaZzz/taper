@@ -68,7 +68,7 @@ final class FloatingWindowController: ObservableObject {
             panel.ignoresMouseEvents = true
             panel.isOpaque = false
             panel.backgroundColor = .clear
-            panel.collectionBehavior = [.canJoinAllSpaces, .stationary]
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             hudPanel = panel
         }
 

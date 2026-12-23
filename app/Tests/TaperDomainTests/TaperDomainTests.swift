@@ -28,6 +28,47 @@ private let chrome = AudioAppProcessGroup(id: "com.google.Chrome", displayName: 
         #expect(HelperBundleNormalizer.normalize(raw) == expected)
     }
 
+    @Test func foregroundVolumeMatchesGroupedAudioAndNeverFallsBackToAnotherApp() {
+        var state = MixerState()
+        MixerReducer.reduce(state: &state, action: .updateActiveApps([spotify, chrome]))
+
+        #expect(ForegroundVolumePolicy.channel(in: state, bundleID: nil, pid: 100)?.id == spotify.id)
+        let frontmost = ForegroundVolumePolicy.channel(in: state, bundleID: "com.google.Chrome", pid: 900)
+        #expect(frontmost?.id == chrome.id, "the Chrome parent PID can be absent from Core Audio")
+        #expect(ForegroundVolumePolicy.channel(in: state, bundleID: "com.apple.finder", pid: 901) == nil)
+
+        if let frontmost {
+            MixerReducer.reduce(state: &state, action: .adjustVolume(bundleID: frontmost.id, delta: -0.05))
+        }
+        #expect(approx(state.channels.first { $0.id == chrome.id }?.volume ?? 0, 0.95))
+        #expect(state.channels.first { $0.id == spotify.id }?.volume == 1)
+    }
+
+    @Test func steppedVolumeEscapesUnityDetentAndSaturatesAtBoostCap() {
+        var config = TaperConfig()
+        config.audio.unitySnapTolerance = 0.08
+        config.audio.maxGain = 1.15
+        var state = MixerState(config: config)
+        MixerReducer.reduce(state: &state, action: .updateActiveApps([spotify]))
+
+        func step(_ delta: Float) -> MixerReducer.Effect {
+            MixerReducer.reduce(state: &state, action: .adjustVolume(bundleID: spotify.id, delta: delta))
+        }
+
+        #expect(step(0.05).shouldSyncTaps)
+        #expect(approx(state.channels.first?.volume ?? 0, 1.05))
+        _ = step(-0.05)
+        #expect(state.channels.first?.isBypassed == true)
+        _ = step(-0.05)
+        #expect(approx(state.channels.first?.volume ?? 0, 0.95))
+
+        _ = step(0.5)
+        #expect(state.channels.first?.volume == config.audio.maxGain)
+        #expect(step(0.05) == MixerReducer.Effect())
+        _ = step(-2)
+        #expect(state.channels.first?.volume == 0)
+    }
+
     @Test func unityBypassAutoDuckingAndSoloMatrix() throws {
         var state = MixerState()
         func ch(_ id: String) throws -> AppChannelState { try #require(state.channels.first { $0.id == id }) }
@@ -132,10 +173,12 @@ private let chrome = AudioAppProcessGroup(id: "com.google.Chrome", displayName: 
         let url = tempURL()
         defer { try? FileManager.default.removeItem(at: url) }
         let store = FileConfigStore(configURL: url)
-        var cfg = store.loadOrCreateDefault()
-        cfg.apps["com.spotify.client"] = .init(volume: 0.65, muted: false, deviceUID: "default")
-        store.save(cfg)
-        #expect(store.loadOrCreateDefault() == cfg)
+        var state = MixerState(config: store.loadOrCreateDefault())
+        let effect = MixerReducer.reduce(state: &state, action: .setForegroundVolumeKeys(true))
+        #expect(effect.shouldPersistConfig && !effect.shouldSyncTaps)
+        state.config.apps["com.spotify.client"] = .init(volume: 0.65, muted: false, deviceUID: "default")
+        store.save(state.config)
+        #expect(store.loadOrCreateDefault() == state.config)
     }
 
     @Test func shippedExampleConfigDecodes() throws {
@@ -155,6 +198,7 @@ private let chrome = AudioAppProcessGroup(id: "com.google.Chrome", displayName: 
         #expect(cfg.apps["com.spotify.client"] == .init(volume: 0.3, muted: false, deviceUID: "default"))
         #expect(cfg.audio.bluetoothDebounceMs == 2500)
         #expect(cfg.ui.surface == "auto")
+        #expect(!cfg.ui.foregroundVolumeKeys, "older configs must not opt into the shortcut")
     }
 
     @Test func savingAfterFailedLoadBacksUpTheBrokenFile() throws {

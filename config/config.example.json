@@ -8,6 +8,7 @@
     "compactMode": false,
     "pinnablePanel": true,
     "openMixerHotkey": true,
+    "foregroundVolumeKeys": false,
     "panelOpacity": 1.0
   },
   "audio": {

@@ -9,11 +9,12 @@ import TaperComposition
 @available(macOS 14.2, *)
 struct SettingsPage: View {
     @ObservedObject var store: MixerStore
+    let volumeKeys: ForegroundVolumeKeys?
     let previewShush: () -> Void
 
     var body: some View {
         Form {
-            GeneralPane(store: store)
+            GeneralPane(store: store, volumeKeys: volumeKeys)
             AudioPane(store: store)
             LabPane(store: store, previewShush: previewShush)
             if DevFlags.developerMode { DeveloperPane() }
@@ -44,6 +45,7 @@ private extension MixerStore {
 @available(macOS 14.2, *)
 private struct GeneralPane: View {
     @ObservedObject var store: MixerStore
+    let volumeKeys: ForegroundVolumeKeys?
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var openAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
@@ -66,6 +68,7 @@ private struct GeneralPane: View {
                     Text(loginError).font(.caption).foregroundStyle(.secondary)
                 }
             }
+            if let volumeKeys { ForegroundVolumeKeysSection(store: store, volumeKeys: volumeKeys) }
             Section {
                 Picker("Appearance", selection: store.binding(\.ui.appearance, MixerAction.setAppearance)) {
                     Text("System").tag("auto")
@@ -83,6 +86,34 @@ private struct GeneralPane: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+}
+
+@available(macOS 14.2, *)
+private struct ForegroundVolumeKeysSection: View {
+    let store: MixerStore
+    @ObservedObject var volumeKeys: ForegroundVolumeKeys
+
+    var body: some View {
+        Section {
+            Toggle("Control + Volume for front app",
+                   isOn: store.binding(\.ui.foregroundVolumeKeys, MixerAction.setForegroundVolumeKeys))
+            if volumeKeys.status == .needsAccessibility {
+                Button("Grant Accessibility Access…", action: volumeKeys.requestAccessibility)
+            }
+        } footer: {
+            Group {
+                switch volumeKeys.status {
+                case .needsAccessibility:
+                    Text("Allow Taper in Privacy & Security → Accessibility to enable the shortcut.")
+                case .unavailable:
+                    Text("The shortcut is unavailable. If you just granted access, try reopening Taper.")
+                case .off, .active:
+                    Text("Hold Control and press Volume Up or Down to adjust the app you’re using. Volume keys alone still change system volume.")
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary)
         }
     }
 }

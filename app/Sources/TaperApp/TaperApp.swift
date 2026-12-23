@@ -26,6 +26,10 @@ final class TaperAppDelegate: NSObject, NSApplicationDelegate {
     private var appearanceSubscription: AnyCancellable?
     private var hotKeySubscription: AnyCancellable?
     private var openMixerHotKey: GlobalHotKey?
+    private var volumeKeysSubscription: AnyCancellable?
+    private lazy var volumeKeys = ForegroundVolumeKeys { [weak self] pid, bundleID, delta in
+        self?.adjustForegroundVolume(pid: pid, bundleID: bundleID, delta: delta)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if SnapshotRenderer.runIfRequested() {
@@ -45,7 +49,7 @@ final class TaperAppDelegate: NSObject, NSApplicationDelegate {
         // Start at launch, not on first open, so taps/ducking/config-watch run after login.
         store.start()
 
-        let host = NSHostingController(rootView: MixerPopoverView(store: store, floatingController: floatingController))
+        let host = NSHostingController(rootView: mixerView())
         host.sizingOptions = .preferredContentSize
         popover.contentViewController = host
         popover.behavior = .transient
@@ -83,6 +87,11 @@ final class TaperAppDelegate: NSObject, NSApplicationDelegate {
                     : nil
             }
 
+        volumeKeysSubscription = store.$state
+            .map(\.config.ui.foregroundVolumeKeys)
+            .removeDuplicates()
+            .sink { [weak self] enabled in self?.volumeKeys.setEnabled(enabled) }
+
         shushSubscription = store.$state
             .map(\.lastShushNotice)
             .removeDuplicates()
@@ -103,6 +112,35 @@ final class TaperAppDelegate: NSObject, NSApplicationDelegate {
             }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        volumeKeys.setEnabled(false)
+    }
+
+    private func mixerView() -> MixerPopoverView {
+        MixerPopoverView(store: store, floatingController: floatingController, volumeKeys: volumeKeys)
+    }
+
+    private func adjustForegroundVolume(pid: Int32?, bundleID: String?, delta: Float) {
+        let surface = store.state.config.ui.surface
+        guard let pid, pid != ProcessInfo.processInfo.processIdentifier,
+              let channel = ForegroundVolumePolicy.channel(in: store.state, bundleID: bundleID, pid: pid) else {
+            floatingController.showHUD(title: "No audio in the front app", subtitle: "Switch to an app that’s playing audio.",
+                                       volumeRatio: nil, surface: surface)
+            return
+        }
+
+        store.send(.adjustVolume(bundleID: channel.id, delta: delta))
+        guard let updated = store.state.channels.first(where: { $0.id == channel.id }) else { return }
+        let percent = (Double(updated.volume) * 100).formatted(.number.precision(.fractionLength(0)))
+        let maxGain = store.state.config.audio.maxGain
+        floatingController.showHUD(
+            title: updated.displayName,
+            subtitle: updated.effectiveMuted ? "\(percent)% · Muted" : "\(percent)%",
+            volumeRatio: maxGain > 0 ? updated.volume / maxGain : 0,
+            surface: surface
+        )
+    }
+
     private func toggleFromHotKey() {
         if let button = statusItem?.button { togglePopover(button) }
     }
@@ -113,8 +151,7 @@ final class TaperAppDelegate: NSObject, NSApplicationDelegate {
         } else {
             // Always open on the mixer: a fresh root view resets the Settings drill-in (and any
             // other transient page state) left over from the last time the popover was open.
-            (popover.contentViewController as? NSHostingController<MixerPopoverView>)?.rootView =
-                MixerPopoverView(store: store, floatingController: floatingController)
+            (popover.contentViewController as? NSHostingController<MixerPopoverView>)?.rootView = mixerView()
             popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
             // Become key immediately: otherwise the first click inside is spent activating the app.
             NSApp.activate()

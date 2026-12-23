@@ -124,6 +124,11 @@ let package = Package(
             swiftSettings: strictConcurrency
         ),
         .testTarget(
+            name: "TaperAppTests",
+            dependencies: ["TaperApp"],
+            swiftSettings: strictConcurrency
+        ),
+        .testTarget(
             name: "TaperDevMCPTests",
             dependencies: ["TaperDomain", "TaperLab", "TaperPersistence"],
             swiftSettings: strictConcurrency

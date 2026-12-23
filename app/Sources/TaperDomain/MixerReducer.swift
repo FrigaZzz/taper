@@ -45,19 +45,19 @@ public enum MixerReducer {
                 maxGain: state.config.audio.maxGain,
                 tolerance: state.config.audio.unitySnapTolerance
             )
-            var rule = state.config.apps[bundleID] ?? TaperConfig.AppMixRule()
-            rule.volume = snapped
-            if snapped > 0.0 && rule.muted {
-                rule.muted = false
-            }
-            state.config.apps[bundleID] = rule
-            recomputeChannels(state: &state)
-            return Effect(shouldPersistConfig: true, shouldSyncTaps: true)
+            return applyVolume(snapped, to: bundleID, state: &state)
 
         case .adjustVolume(let bundleID, let delta):
-            let current = state.config.apps[bundleID]?.volume ?? 1.0
-            let next = min(max(current + delta, 0.0), state.config.audio.maxGain)
-            return reduce(state: &state, action: .setVolume(bundleID: bundleID, volume: next))
+            guard delta != 0 else { return Effect() }
+            let rule = state.config.apps[bundleID] ?? TaperConfig.AppMixRule()
+            let audio = state.config.audio
+            let next = min(max(rule.volume + delta, 0), audio.maxGain)
+            // Keep the detent, but never let it eat a key step out of 100% or past a bound.
+            let snapped = PerceptualGainCurve.snapVolume(next, maxGain: audio.maxGain, tolerance: audio.unitySnapTolerance)
+            let advances = delta > 0 ? snapped > rule.volume : snapped < rule.volume
+            let volume = advances && snapped <= audio.maxGain ? snapped : next
+            guard volume != rule.volume || (rule.muted && volume > 0) else { return Effect() }
+            return applyVolume(volume, to: bundleID, state: &state)
 
         case .setMuted(let bundleID, let muted):
             var rule = state.config.apps[bundleID] ?? TaperConfig.AppMixRule()
@@ -131,6 +131,10 @@ public enum MixerReducer {
             state.config.ui.openMixerHotkey = enabled
             return Effect(shouldPersistConfig: true)
 
+        case .setForegroundVolumeKeys(let enabled):
+            state.config.ui.foregroundVolumeKeys = enabled
+            return Effect(shouldPersistConfig: true)
+
         case .setHolidayTheme(let theme):
             state.config.lab.holidayTheme = theme
             return Effect(shouldPersistConfig: true)
@@ -197,6 +201,15 @@ public enum MixerReducer {
             recomputeChannels(state: &state)
             return Effect(shouldPersistConfig: true, shouldSyncTaps: true)
         }
+    }
+
+    private static func applyVolume(_ volume: Float, to bundleID: String, state: inout MixerState) -> Effect {
+        var rule = state.config.apps[bundleID] ?? TaperConfig.AppMixRule()
+        rule.volume = volume
+        if volume > 0 { rule.muted = false }
+        state.config.apps[bundleID] = rule
+        recomputeChannels(state: &state)
+        return Effect(shouldPersistConfig: true, shouldSyncTaps: true)
     }
 
     public static func recomputeChannels(state: inout MixerState) {
